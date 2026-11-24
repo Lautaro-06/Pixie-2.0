@@ -216,6 +216,7 @@ const previewSettings = {
   calendarAlerts: async (id, on) =>
     (fakeSettings = { ...fakeSettings, agenda: { ...fakeSettings.agenda, calendarios: fakeSettings.agenda.calendarios.map((c) => (c.id === id ? { ...c, avisos: on } : c)) } }),
   openGoogleCalendar: async () => window.open('https://calendar.google.com/calendar/r/settings', '_blank'),
+  openLinkedIn: async () => window.open('https://www.linkedin.com', '_blank'),
   previewNews: async () => (
     await wait(600),
     {

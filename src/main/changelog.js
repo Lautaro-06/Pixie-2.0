@@ -15,6 +15,10 @@ export const CHANGELOG = [
       {
         corto: 'busco publicaciones verificables y organizo tus lecturas',
         detalle: 'El perfil Científico busca publicaciones en Crossref y muestra sus datos verificables antes de guardar una lectura pendiente. También puedo recordar temas de investigación.'
+      },
+      {
+        corto: 'reviso tus invitaciones visibles de LinkedIn cuando me lo pedís',
+        detalle: 'Abro la página de invitaciones de conexión de LinkedIn y leo solo los nombres que están visibles. Necesitás la extensión y tener la sesión iniciada. No acepto, rechazo ni envío invitaciones, ni guardo su contenido; si LinkedIn cambia la página, te lo digo.'
       }
     ],
     mejoras: [

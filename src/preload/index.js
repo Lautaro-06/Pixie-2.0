@@ -50,6 +50,7 @@ contextBridge.exposeInMainWorld('pixie', {
     removeCalendar: (id) => ipcRenderer.invoke('ajustes:calendario-quitar', String(id)),
     calendarAlerts: (id, on) => ipcRenderer.invoke('ajustes:calendario-avisos', String(id), Boolean(on)),
     openGoogleCalendar: () => ipcRenderer.invoke('ajustes:abrir-google-calendar'),
+    openLinkedIn: () => ipcRenderer.invoke('ajustes:abrir-linkedin'),
     previewNews: () => ipcRenderer.invoke('ajustes:noticias-probar'),
     readClassroom: () => ipcRenderer.invoke('ajustes:classroom-leer'),
     readMails: () => ipcRenderer.invoke('ajustes:mails-leer'),

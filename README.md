@@ -122,7 +122,9 @@ Para cualquier otro rubro, elegí **Otro / personalizado** y describí el trabaj
 
 Pixie puede sugerir perfiles según el tiempo agregado por aplicación que ya observa (por ejemplo, VS Code o Figma), con un máximo de una sugerencia por día. Nunca activa un perfil sola: podés aceptar, rechazarlo o apagar futuras sugerencias. No lee la pantalla para detectar tu rubro.
 
-Ejemplos: «git status», «mostrame el diff», «lista las ramas», «git add README.md», «git commit agrega la guía», «buscá en la documentación sobre instalación», «buscá papers sobre sueño y memoria», «guardá la lectura 1», «anotá que me interesa investigar sueño» y «buscá en mis fuentes sobre normas de seguridad».
+Desde Ajustes → Trabajo podés abrir LinkedIn. Si le pedís que revise tus invitaciones de conexión, Pixie abre la página con la extensión y lee solo los nombres de las tarjetas visibles. No inicia sesión, no acepta, rechaza ni envía invitaciones, y no guarda el contenido en el historial. Hace falta tener la extensión instalada y la sesión iniciada; LinkedIn puede cambiar su página y dejar de ser compatible.
+
+Ejemplos: «git status», «mostrame el diff», «lista las ramas», «git add README.md», «git commit agrega la guía», «buscá en la documentación sobre instalación», «buscá papers sobre sueño y memoria», «guardá la lectura 1», «anotá que me interesa investigar sueño», «revisá mis invitaciones de LinkedIn» y «buscá en mis fuentes sobre normas de seguridad».
 
 ### Si el atajo no anda
 

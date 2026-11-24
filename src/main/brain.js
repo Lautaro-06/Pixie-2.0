@@ -558,6 +558,12 @@ const RULES = [
       t.match(/^ya ((?:hice|termine|complete|compre|llame|entregue|estudie|lave|limpie|arregle|mande|pague|saque|busque|lei|ordene|cocine|escribi|hable)\b.*)$/)
     return m ? intent('completar_pendiente', { buscar: m[1] }) : null
   },
+  (t) => {
+    if (!/\blinkedin\b/.test(t) || !/\b(invitaciones?|solicitudes?)(?: de conexion)?\b/.test(t)) return null
+    return /\b(revisa|revisame|mira|fijate|mostra|mostrame|decime|contame|tengo|ver|consulta|busca)\b/.test(t)
+      ? intent('linkedin_invitations')
+      : null
+  },
   // Classroom (con la extensión): "¿qué tengo en Classroom?", "revisá Classroom", "conectá Classroom"
   // (conectarla o instalar la extensión es otra cosa: te lleva a Ajustes)
   (t) => {

@@ -211,6 +211,14 @@ function WorkSection({ s, setS, change, say }) {
     setConfirmClear(false)
     if (result?.mensaje) say(result.mensaje)
   }
+  const openLinkedIn = async () => {
+    try {
+      await api.settings.openLinkedIn()
+      say('Te abrí LinkedIn. Cuando quieras consultar tus invitaciones visibles, pedímelo en el chat.')
+    } catch (error) {
+      say(`No pude abrir LinkedIn: ${error.message}`)
+    }
+  }
   return (
     <>
       <Header title="Modo Trabajo" text="Elegí cómo querés que Pixie te acompañe en tu trabajo. Podés cambiarlo o apagarlo cuando quieras." />
@@ -235,6 +243,10 @@ function WorkSection({ s, setS, change, say }) {
         <Row label="Estoy buscando trabajo" hint="Se guarda como preferencia; todavía no activa recomendaciones de empleo.">
           <Toggle label="Estoy buscando trabajo" on={work.buscandoTrabajo} onChange={(buscandoTrabajo) => update({ buscandoTrabajo })} />
         </Row>
+      </Card>
+      <Card title="LinkedIn" note="No se guardan contraseñas ni cookies. Pixie solo lee invitaciones visibles cuando se lo pedís; no acepta, rechaza ni envía nada.">
+        <p>Iniciá sesión en LinkedIn desde el navegador. Después podés pedirle a Pixie que revise las invitaciones de conexión pendientes.</p>
+        <button type="button" className="button secondary" onClick={openLinkedIn}>Abrir LinkedIn</button>
       </Card>
       {activeProfiles.map((profile) => (
         <Card key={profile.id} title={`Funciones: ${profile.nombre}`}>

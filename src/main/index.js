@@ -990,6 +990,7 @@ if (!app.requestSingleInstanceLock()) {
       },
       ai,
       browser,
+      openExternal: (url) => shell.openExternal(url),
       readPage: (que) => browser.request('leer', { que }),
       setPending: (intent) => {
         pending = intent
@@ -1128,6 +1129,7 @@ if (!app.requestSingleInstanceLock()) {
     handle('ajustes:calendario-quitar', (id) => settings.removeCalendar(id))
     handle('ajustes:calendario-avisos', (id, on) => settings.calendarAlerts(id, on))
     handle('ajustes:abrir-google-calendar', () => shell.openExternal(GOOGLE_CALENDAR_SETTINGS_URL))
+    handle('ajustes:abrir-linkedin', () => shell.openExternal('https://www.linkedin.com'))
     handle('ajustes:noticias-probar', () => settings.previewNews())
     handle('ajustes:classroom-leer', () => settings.readClassroom())
     handle('ajustes:mails-leer', () => settings.readMails())

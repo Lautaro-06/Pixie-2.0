@@ -92,6 +92,8 @@ const CASES = [
   ['buscá papers sobre sueño y memoria', 'work_papers', { operacion: 'buscar', tema: 'sueno y memoria' }],
   ['guardá la lectura 2', 'work_papers', { operacion: 'guardar', numero: 2 }],
   ['anotá que me interesa investigar sueño', 'work_papers', { operacion: 'guardar_interes', tema: 'sueno' }],
+  ['revisá mis invitaciones de LinkedIn', 'linkedin_invitations', {}],
+  ['abrí LinkedIn', 'abrir', { objetivo: 'linkedin' }],
   ['git status', 'work_git', { operation: 'status' }],
   ['mostrame el diff', 'work_git', { operation: 'diff' }],
   ['git log', 'work_git', { operation: 'log' }],

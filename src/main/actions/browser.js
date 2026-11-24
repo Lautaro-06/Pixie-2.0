@@ -4,6 +4,8 @@
 import { launch, BlockedError } from '../windows.js'
 import { checkQuery } from '../safety.js'
 import { findVideo } from '../youtube-search.js'
+import { NoExtensionError } from '../browser.js'
+import { LINKEDIN_INVITATIONS_URL, normalizeLinkedInResult } from '../linkedin.js'
 
 const FACE_BY_ACTION = { like: 'love', suscribir: 'happy', dislike: 'sad', que_veo: 'happy' }
 
@@ -33,6 +35,36 @@ function nowPlaying(v, playing = true) {
 }
 
 export const browserActions = [
+  {
+    name: 'linkedin_invitations',
+    description: 'Abre LinkedIn y, solo si se lo piden, lee los nombres de las invitaciones de conexión visibles. No acepta, rechaza ni guarda su contenido.',
+    logLine: () => 'LinkedIn: abrió o consultó la página de invitaciones (sin guardar su contenido)',
+    run: async (_params, ctx) => {
+      let result
+      try {
+        result = await ctx.browser.need('linkedin_invitations', {}, 30000)
+      } catch (error) {
+        if (!(error instanceof NoExtensionError)) throw error
+        await ctx.openExternal(LINKEDIN_INVITATIONS_URL)
+        return { text: 'Te abrí LinkedIn. Para que pueda leer las invitaciones visibles, necesitás instalar la extensión de Pixie desde Ajustes → Agenda. No guardo ni modifico nada de tu cuenta.', face: 'happy' }
+      }
+
+      const { estado, invitaciones } = normalizeLinkedInResult(result)
+      if (estado === 'sin_sesion') {
+        return { text: 'Te abrí la página de LinkedIn. Iniciá sesión y después pedime de nuevo que revise tus invitaciones.', face: 'confused' }
+      }
+      if (estado === 'no_disponible') {
+        return { text: 'No pude leer las invitaciones visibles; LinkedIn pudo haber cambiado esta página. La dejé abierta para que la revises. No acepté ni rechacé nada.', face: 'confused' }
+      }
+      if (!invitaciones.length) {
+        return { text: 'No veo invitaciones de conexión pendientes en la página abierta de LinkedIn.', face: 'happy' }
+      }
+      return {
+        text: `Veo ${invitaciones.length} invitaciones de conexión pendientes${invitaciones.length === 10 ? ' entre las visibles (muestro hasta 10)' : ''}:\n${invitaciones.map((nombre) => `• ${nombre}`).join('\n')}\nNo acepté ni rechacé ninguna.`,
+        face: 'happy'
+      }
+    }
+  },
   {
     name: 'reproducir',
     description: 'Busca y reproduce enseguida un tema o video en YouTube',
