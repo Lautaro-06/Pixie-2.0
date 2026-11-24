@@ -6,6 +6,25 @@
 
 export const CHANGELOG = [
   {
+    version: '0.16.4',
+    nuevo: [
+      {
+        corto: 'el Modo Trabajo se adapta a tu perfil y a las fuentes que elegís',
+        detalle: 'En Ajustes → Trabajo, cada perfil activo muestra sus funciones. Podés describir cualquier rubro y elegir carpetas de documentación para que Pixie las consulte cuando se lo pidas; no lee código ni activa perfiles sin tu confirmación.'
+      },
+      {
+        corto: 'busco publicaciones verificables y organizo tus lecturas',
+        detalle: 'El perfil Científico busca publicaciones en Crossref y muestra sus datos verificables antes de guardar una lectura pendiente. También puedo recordar temas de investigación.'
+      }
+    ],
+    mejoras: [
+      {
+        corto: 'sugiero perfiles por las apps que usás, sin activarlos por mi cuenta',
+        detalle: 'Puedo sugerir un perfil según el tiempo agregado de uso de aplicaciones relacionadas. La sugerencia requiere tu respuesta y podés desactivarla en Ajustes → Trabajo.'
+      }
+    ]
+  },
+  {
     version: '0.16.1',
     nuevo: [],
     mejoras: [
