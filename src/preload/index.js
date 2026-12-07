@@ -50,6 +50,7 @@ contextBridge.exposeInMainWorld('pixie', {
     removeCalendar: (id) => ipcRenderer.invoke('ajustes:calendario-quitar', String(id)),
     calendarAlerts: (id, on) => ipcRenderer.invoke('ajustes:calendario-avisos', String(id), Boolean(on)),
     openGoogleCalendar: () => ipcRenderer.invoke('ajustes:abrir-google-calendar'),
+    openLinkedIn: () => ipcRenderer.invoke('ajustes:abrir-linkedin'),
     previewNews: () => ipcRenderer.invoke('ajustes:noticias-probar'),
     readClassroom: () => ipcRenderer.invoke('ajustes:classroom-leer'),
     readMails: () => ipcRenderer.invoke('ajustes:mails-leer'),
@@ -60,6 +61,7 @@ contextBridge.exposeInMainWorld('pixie', {
     clearStudy: () => ipcRenderer.invoke('ajustes:estudio-borrar'),
     whatsapp: (req) => ipcRenderer.invoke('ajustes:whatsapp', req),
     forgetMemory: (req) => ipcRenderer.invoke('ajustes:memoria-borrar', req),
+    clearWork: () => ipcRenderer.invoke('ajustes:trabajo-borrar'),
     openExtensionFolder: () => ipcRenderer.invoke('ajustes:abrir-carpeta-extension'),
     copyExtensionsAddress: () => ipcRenderer.invoke('ajustes:copiar-direccion-extensiones'),
     onView: (callback) => {

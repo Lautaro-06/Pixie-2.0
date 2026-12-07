@@ -6,33 +6,25 @@
 
 export const CHANGELOG = [
   {
-    version: '0.16.3',
-    nuevo: [],
+    version: '0.16.4',
+    nuevo: [
+      {
+        corto: 'el Modo Trabajo se adapta a tu perfil y a las fuentes que elegís',
+        detalle: 'En Ajustes → Trabajo, cada perfil activo muestra sus funciones. Podés describir cualquier rubro y elegir carpetas de documentación para que Pixie las consulte cuando se lo pidas; no lee código ni activa perfiles sin tu confirmación.'
+      },
+      {
+        corto: 'busco publicaciones verificables y organizo tus lecturas',
+        detalle: 'El perfil Científico busca publicaciones en Crossref y muestra sus datos verificables antes de guardar una lectura pendiente. También puedo recordar temas de investigación.'
+      },
+      {
+        corto: 'reviso tus invitaciones visibles de LinkedIn cuando me lo pedís',
+        detalle: 'Abro la página de invitaciones de conexión de LinkedIn y leo solo los nombres que están visibles. Necesitás la extensión y tener la sesión iniciada. No acepto, rechazo ni envío invitaciones, ni guardo su contenido; si LinkedIn cambia la página, te lo digo.'
+      }
+    ],
     mejoras: [
       {
-        corto: '«Pixie, ¿estás?» te escucha aunque tu micrófono llegue bajito',
-        detalle:
-          '«Pixie, ¿estás?» te escucha aunque tu micrófono llegue bajito (por ejemplo, el de unos auriculares): antes descartaba la frase sin compararla. Y si grabaste tu voz con otro micrófono, te aviso para que la grabes de nuevo con el que usás ahora.'
-      },
-      {
-        corto: 'si la IA tarda, le pregunto también al otro modelo',
-        detalle: 'Si la IA tarda más de 5 segundos (pasa cuando Google tiene mucha demanda), le pregunto también al otro modelo y me quedo con la primera respuesta.'
-      },
-      {
-        corto: 'si Classroom no se deja leer de fondo, lo abro un momento',
-        detalle: 'Si Classroom no se deja leer de fondo, cuando me lo pedís lo abro un momento en Chrome, lo leo y vuelvo a donde estabas. Mi extensión se actualiza sola, y si no la puedo leer, el informe dice qué vi en la página.'
-      },
-      { corto: 'entiendo «pasame el informe» y «qué tiene tu última versión»', detalle: 'Entiendo «pasame el informe» y «¿qué tiene tu última versión?» al instante, sin pasar por la IA.' }
-    ]
-  },
-  {
-    version: '0.16.2',
-    nuevo: [],
-    mejoras: [
-      {
-        corto: 'tu número de WhatsApp queda cifrado y solo en tu compu, y nunca se muestra entero',
-        detalle:
-          'Tu número de WhatsApp queda cifrado con tu cuenta de Windows y solo en esta compu: no viaja con Pixie ni con el respaldo, y en Ajustes nunca se muestra entero (solo cómo termina). Si en esta compu había un número de antes, lo borré: si es el tuyo, ponelo de nuevo en Ajustes → WhatsApp (es un minuto). También hay un botón para borrarlo.'
+        corto: 'sugiero perfiles por las apps que usás, sin activarlos por mi cuenta',
+        detalle: 'Puedo sugerir un perfil según el tiempo agregado de uso de aplicaciones relacionadas. La sugerencia requiere tu respuesta y podés desactivarla en Ajustes → Trabajo.'
       }
     ]
   },

@@ -1,6 +1,7 @@
 // Pixie para Chrome: se conecta con la app de Pixie (en la misma compu) y hace
 // lo que Pixie le pide en YouTube, Gmail, Classroom o la página abierta. Solo actúa
 // cuando Pixie se lo pide; lo que lee va solo a Pixie, en tu compu.
+import { readLinkedInInvitationsPage } from './linkedin.js'
 
 const PIXIE_URL = 'ws://127.0.0.1:47631'
 let ws = null
@@ -141,7 +142,9 @@ async function handle(cmd, args) {
     return run(tab.id, youtubeAction, [args.accion, args.valor ?? null])
   }
   // Tus Pendientes de Classroom (para la agenda de Pixie)
-  if (cmd === 'classroom') return readClassroom({ visible: Boolean(args.visible) })
+  if (cmd === 'classroom') return readClassroom()
+  // Solo abre esta página cuando la persona lo pide y lee las tarjetas visibles.
+  if (cmd === 'linkedin_invitations') return readLinkedInInvitations()
   // Pixie trae una versión nueva de la extensión: se recarga sola desde la carpeta
   if (cmd === 'recargar') {
     setTimeout(() => chrome.runtime.reload(), 300)
@@ -166,6 +169,29 @@ async function handle(cmd, args) {
     return r
   }
   throw new Error(`Pedido desconocido: ${cmd}`)
+}
+
+async function readLinkedInInvitations() {
+  const invitationPage = (url) => /^https:\/\/(?:www\.)?linkedin\.com\/mynetwork\/invitation-manager\/?(?:[?#]|$)/i.test(url)
+  let tab = await findTab(invitationPage)
+  if (!tab) {
+    tab = await chrome.tabs.create({ url: 'https://www.linkedin.com/mynetwork/invitation-manager/', active: true })
+  } else {
+    await chrome.windows.update(tab.windowId, { focused: true })
+    await chrome.tabs.update(tab.id, { active: true })
+  }
+  const current = await chrome.tabs.get(tab.id)
+  if (current.status !== 'complete') await loaded(tab.id, 20000)
+  const result = await poll(
+    tab.id,
+    readLinkedInInvitationsPage,
+    [],
+    15,
+    500,
+    (value) => value && value.estado !== 'no_disponible'
+  )
+  // LinkedIn cambia el diseño con frecuencia; si ya no encontramos las tarjetas, no intentamos nada más.
+  return result ?? { estado: 'no_disponible' }
 }
 
 // Abre tus Pendientes de Classroom en una pestaña de fondo, los lee y la cierra. Usa la sesión

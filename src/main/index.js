@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { release } from 'node:os'
 import { autoUpdater } from 'electron-updater'
 import { interpretAll, suggest, isYes, isNo, restoreAccents } from './brain.js'
-import { actions, runAction, needsConfirm } from './actions/index.js'
+import { actions, runAction, needsConfirm, resolveAction } from './actions/index.js'
 import { createPomodoro } from './pomodoro.js'
 import { studyIntent, subjectFrom, subjectIn, topicFromTitle, topicsFromTitles, taskTypeFrom, minutesFrom, focusKind } from './study.js'
 import { createStudyLog, endSummaryText, DEFAULT_GOAL } from './study-log.js'
@@ -42,6 +42,8 @@ import { createMaps } from './maps.js'
 import { compareVersions, updateText } from './changelog.js'
 import { installExtensionFiles, olderThan } from './extension-files.js'
 import { createHands } from './hands.js'
+import { createWork } from './work/index.js'
+import { editedCommitMessage, gitAction } from './work/git.js'
 import { textToWrite } from './control.js'
 
 const FALLBACK_SHORTCUTS = ['Control+Shift+Space', 'Alt+Shift+P']
@@ -54,6 +56,7 @@ let settings = null
 let weatherNow = null // temperatura e ícono para el resumen en reposo
 let weatherTimer = null
 let mind = null
+let work = null
 let ai = null
 let browser = null
 let backup = null
@@ -589,8 +592,26 @@ async function askInner(text) {
   if (pending) {
     const waiting = pending
     pending = null
-    if (isYes(input)) return runAction(waiting.action, waiting.params, ctx)
-    if (isNo(input)) return { text: 'Listo, no hago nada.', face: 'happy' }
+    if (waiting.action === 'work_profile_suggestion') {
+      const answer = String(input).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      const response = isYes(input) ? 'yes' : isNo(input) ? 'no' : /^no volver a preguntar$/.test(answer) ? 'never' : null
+      if (response) {
+        const result = work?.answerSuggestion(waiting.params.profileId, response)
+        return { text: result?.message ?? result?.error ?? 'No pude actualizar esa preferencia.', face: result?.ok ? 'happy' : 'confused' }
+      }
+      pending = waiting
+    } else {
+      if (waiting.action === 'work_git' && waiting.params?.operation === 'commit') {
+        const message = editedCommitMessage(input)
+        if (message) {
+          waiting.params.message = message
+          pending = waiting
+          return { text: gitAction.confirmText(waiting.params), face: 'idle', confirm: true }
+        }
+      }
+      if (isYes(input)) return runAction(waiting.action, waiting.params, ctx)
+      if (isNo(input)) return { text: 'Listo, no hago nada.', face: 'happy' }
+    }
   }
 
   const options = { customApps: getConfig().apps ?? [] }
@@ -638,7 +659,7 @@ async function askInner(text) {
     if (it.action === 'escribir') it.params.texto = textToWrite(input, intents.length > 1) ?? it.params.texto
     // Los temas del temario, como los escribiste (con comas y tildes)
     if (it.action === 'temario' && it.params.temas) it.params.temas = /\bson\b[:\s]*(.+)$/i.exec(input)?.[1] ?? it.params.temas
-    const action = actions[it.action]
+    const action = resolveAction(it.action, ctx)
     if (needsConfirm(action, it.params, ctx)) {
       pending = it
       results.push({ text: action.confirmText(it.params, ctx), face: 'idle', confirm: true })
@@ -806,6 +827,8 @@ if (!app.requestSingleInstanceLock()) {
         if (win && !win.isVisible()) win.showInactive()
       }
     })
+    work = createWork({ memory: mind.memory })
+    ctx.work = work
     browser = createBrowserBridge({
       log: logAction,
       // Si una función necesita Chrome y está cerrado, lo abre (si la extensión ya se conectó alguna vez)
@@ -967,10 +990,12 @@ if (!app.requestSingleInstanceLock()) {
       },
       ai,
       browser,
+      openExternal: (url) => shell.openExternal(url),
       readPage: (que) => browser.request('leer', { que }),
       setPending: (intent) => {
         pending = intent
       },
+      hasPending: () => Boolean(pending),
       memory: mind.memory,
       backup,
       awareness: mind.snapshot,
@@ -1045,6 +1070,7 @@ if (!app.requestSingleInstanceLock()) {
       apps,
       pomodoro,
       studyLog,
+      work,
       phone,
       journal,
       openExternal: (url) => shell.openExternal(url),
@@ -1104,6 +1130,7 @@ if (!app.requestSingleInstanceLock()) {
     handle('ajustes:calendario-quitar', (id) => settings.removeCalendar(id))
     handle('ajustes:calendario-avisos', (id, on) => settings.calendarAlerts(id, on))
     handle('ajustes:abrir-google-calendar', () => shell.openExternal(GOOGLE_CALENDAR_SETTINGS_URL))
+    handle('ajustes:abrir-linkedin', () => shell.openExternal('https://www.linkedin.com'))
     handle('ajustes:noticias-probar', () => settings.previewNews())
     handle('ajustes:classroom-leer', () => settings.readClassroom())
     handle('ajustes:mails-leer', () => settings.readMails())
@@ -1114,6 +1141,7 @@ if (!app.requestSingleInstanceLock()) {
     handle('ajustes:estudio-borrar', () => settings.clearStudy())
     handle('ajustes:whatsapp', (req) => settings.whatsapp(req && typeof req === 'object' ? req : {}))
     handle('ajustes:memoria-borrar', (req) => settings.forget(req && typeof req === 'object' ? req : {}))
+    handle('ajustes:trabajo-borrar', () => settings.clearWork())
     handle('ajustes:abrir-carpeta-extension', () => extensionFiles?.carpeta && shell.openPath(extensionFiles.carpeta))
     // Chrome no deja abrir chrome://extensions desde otro programa: se copia para pegarlo en la barra
     handle('ajustes:copiar-direccion-extensiones', () => clipboard.writeText('chrome://extensions'))
