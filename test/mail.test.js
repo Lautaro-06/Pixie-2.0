@@ -204,7 +204,7 @@ test('sin la extensión, explica cómo instalarla y abre los ajustes', async () 
   const ctx = actionCtx(s)
   const r = await runAction('mails', {}, ctx)
   assert.match(r.text, /necesito mi extensión de Chrome/)
-  assert.equal(ctx.opened, 'ajustes/agenda')
+  assert.equal(ctx.opened, 'ajustes/extension')
 })
 
 test('entiende cómo se piden los mails', () => {

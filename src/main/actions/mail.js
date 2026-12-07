@@ -4,13 +4,13 @@ import { listText, findMail } from '../mail.js'
 import { pageForAI, quickSummary } from './browser.js'
 import { runAction } from './index.js'
 
-const NO_EXTENSION = 'Para ver tus mails necesito mi extensión de Chrome. Te abrí mis ajustes: en Agenda está cómo instalarla (es una sola vez). En Chrome tenés que haber entrado a Gmail.'
+const NO_EXTENSION = 'Para ver tus mails necesito mi extensión de Chrome. Te abrí mis ajustes en «Extensión de Chrome»: son 5 pasos y es una sola vez. En Chrome tenés que haber entrado a Gmail.'
 const OLD_EXTENSION = 'Mi extensión de Chrome está desactualizada: en chrome://extensions tocá recargar en «Pixie para Chrome».'
 
 // Si no pudo mirar, por qué
 function problem(st, ctx) {
   if (st.estado === 'sin-extension') {
-    ctx.openSettings?.('ajustes/agenda')
+    ctx.openSettings?.('ajustes/extension')
     return { text: NO_EXTENSION, face: 'idle' }
   }
   if (st.estado === 'extension-vieja') return { text: OLD_EXTENSION, face: 'confused' }

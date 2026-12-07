@@ -124,7 +124,7 @@ test('le preguntás por Classroom y te cuenta lo próximo', async () => {
   let opened = null
   const none = await runAction('classroom', {}, { log: () => {}, openSettings: (v) => (opened = v), classroom: fake({ estado: 'sin-extension', leido: null }, []) })
   assert.match(none.text, /extensión de Chrome/)
-  assert.equal(opened, 'ajustes/agenda')
+  assert.equal(opened, 'ajustes/extension')
 })
 
 test('Classroom: el error no se repite, la extensión vieja se avisa y lo de conectarla va a Ajustes', async () => {

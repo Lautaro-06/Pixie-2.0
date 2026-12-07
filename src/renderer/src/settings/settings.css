@@ -1104,18 +1104,6 @@ body.ventana-ajustes #root {
   flex: 1;
   font-size: 14px;
 }
-.ventana-ajustes .state-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  flex: none;
-}
-.ventana-ajustes .state-dot.ok {
-  background: var(--ok);
-}
-.ventana-ajustes .state-dot.todo {
-  background: #ffd38a;
-}
 .ventana-ajustes .state-tag {
   font-size: 11px;
   font-weight: 600;
@@ -1127,8 +1115,121 @@ body.ventana-ajustes #root {
   background: rgba(155, 231, 180, 0.1);
 }
 .ventana-ajustes .state-tag.todo {
+  color: var(--muted);
+  background: rgba(156, 211, 255, 0.08);
+}
+.ventana-ajustes .state-tag.warn {
   color: #ffd38a;
   background: rgba(255, 211, 138, 0.1);
+}
+.ventana-ajustes .home-card.ok {
+  border-color: rgba(155, 231, 180, 0.18);
+}
+.ventana-ajustes .home-card.warn {
+  border-color: rgba(255, 211, 138, 0.35);
+}
+
+/* El saludo del Inicio, con la cara */
+.ventana-ajustes .home-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 0 0 20px;
+  max-width: 760px;
+}
+.ventana-ajustes .home-hero .led {
+  flex: none;
+  border-radius: 10px;
+}
+.ventana-ajustes .home-hero h1 {
+  margin: 0 0 4px;
+  font-size: 24px;
+}
+.ventana-ajustes .home-hero p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.ventana-ajustes .group-title {
+  margin: 22px 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ventana-ajustes .text-link {
+  margin-top: 12px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ventana-ajustes .text-link:hover {
+  color: var(--text);
+}
+.ventana-ajustes .card-text {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.ventana-ajustes .sub-label {
+  margin: 14px 0 10px;
+  font-weight: 600;
+}
+
+/* ── Cuándo te hablo ── */
+.ventana-ajustes .quiet-now {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.ventana-ajustes .quiet-now .big-status {
+  margin: 0;
+}
+.ventana-ajustes .big-status.quiet {
+  color: var(--quiet);
+}
+.ventana-ajustes .big-status.warn {
+  color: #ffd38a;
+}
+.ventana-ajustes .callout {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(180, 188, 255, 0.3);
+  background: rgba(180, 188, 255, 0.07);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.ventana-ajustes .topics {
+  transition: opacity 0.2s;
+}
+.ventana-ajustes .topics.is-off {
+  opacity: 0.5;
+}
+.ventana-ajustes .topic-group + .topic-group {
+  margin-top: 6px;
+}
+.ventana-ajustes .topic-label {
+  margin: 10px 0 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ventana-ajustes .segmented button:disabled {
+  cursor: default;
+  opacity: 0.45;
 }
 
 /* ── WhatsApp: los pasos ── */
@@ -1238,4 +1339,8 @@ body.ventana-ajustes #root {
     grid-template-columns: 1fr;
     gap: 0;
   }
+}
+.ventana-ajustes .steps .button {
+  flex: none;
+  white-space: nowrap;
 }

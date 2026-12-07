@@ -17,6 +17,16 @@ export function Card({ title, children, note }) {
   )
 }
 
+// El título de cada sección de Ajustes
+export function SectionHeader({ title, text }) {
+  return (
+    <header className="section-head">
+      <h1>{title}</h1>
+      {text && <p>{text}</p>}
+    </header>
+  )
+}
+
 export function Row({ label, hint, children, htmlFor }) {
   return (
     <div className="row">
@@ -29,11 +39,24 @@ export function Row({ label, hint, children, htmlFor }) {
   )
 }
 
-export function Toggle({ on, onChange, label }) {
+export function Toggle({ on, onChange, label, disabled = false }) {
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} className={`toggle${on ? ' on' : ''}`} onClick={() => onChange(!on)}>
+    <button type="button" role="switch" aria-checked={on} aria-label={label} className={`toggle${on ? ' on' : ''}`} disabled={disabled} onClick={() => onChange(!on)}>
       <span />
     </button>
+  )
+}
+
+// Elegir una entre pocas opciones cortas: [['poco', 'Poco'], …]
+export function Segmented({ options, value, onChange, label, disabled = false }) {
+  return (
+    <div className="segmented" role="radiogroup" aria-label={label}>
+      {options.map(([id, name]) => (
+        <button key={id} type="button" role="radio" aria-checked={value === id} className={value === id ? 'selected' : ''} disabled={disabled} onClick={() => onChange(id)}>
+          {name}
+        </button>
+      ))}
+    </div>
   )
 }
 

@@ -3,6 +3,7 @@
 
 import { pomodoroView, blockTips, buildPlan } from '../../main/study.js'
 import { trackerView, parseSyllabus } from '../../main/study-stats.js'
+import { NOTICE_TOPICS, quietUntilFor, quietText } from '../../main/notices.js'
 
 // Ajustes de prueba: se guardan solo mientras está abierta la página
 let fakePomodoro = { minutos: 120, metodo: 'auto', materia: '', tipo: '', ofrecer: true, distracciones: true }
@@ -26,10 +27,26 @@ const fakeSessions = (() => {
 let fakeTemario = { materia: 'Biología', temas: ['La célula', 'Fotosíntesis', 'Respiración celular', 'Mitosis y meiosis', 'ADN y genética'].map((texto, i) => ({ texto, visto: i === 1 || i === 2, auto: i === 1, cuando: null })) }
 let fakeGoal = 60
 const fakeStudy = () => trackerView(fakeSessions, { goal: fakeGoal, temario: fakeTemario })
+// Cuándo te hablo: lo elegido en la vista previa
+let fakeNotices = { nivel: 'normal', voz: 'todos', apagados: new Set(), hablarEnVozAlta: true, sonidos: true, silencioHasta: 0 }
+const fakeAvisos = (noticias = 'aveces') => {
+  const until = fakeNotices.silencioHasta > Date.now() ? fakeNotices.silencioHasta : 0
+  return {
+    nivel: fakeNotices.nivel,
+    voz: fakeNotices.voz,
+    temas: NOTICE_TOPICS.map((t) => ({ ...t, activo: !fakeNotices.apagados.has(t.id) })),
+    hablarEnVozAlta: fakeNotices.hablarEnVozAlta,
+    sonidos: fakeNotices.sonidos,
+    silencioHasta: until || null,
+    silencio: until ? quietText(until) : null,
+    noticias
+  }
+}
 let fakeSettings = {
   version: 'navegador',
   bienvenidaHecha: false,
   general: { nombre: '', ciudad: 'Buenos Aires', atajo: 'Ctrl+Shift+Espacio', arrancarConWindows: true, recordatoriosSalud: true, avisosAlCelular: true, esquivarMouse: true },
+  avisos: fakeAvisos(),
   apariencia: { pantallaReposo: 'cara' },
   mapas: { casa: '' },
   pomodoro: pomodoroView(fakePomodoro),
@@ -95,6 +112,18 @@ const previewSettings = {
     const pomo = { pomodoroMinutos: 'minutos', pomodoroMetodo: 'metodo', pomodoroMateria: 'materia', pomodoroTipo: 'tipo', pomodoroOfrecer: 'ofrecer', pomodoroDistracciones: 'distracciones' }
     if (patch.metaDiaria) fakeGoal = patch.metaDiaria
     for (const [k, v] of Object.entries(pomo)) if (k in patch) fakePomodoro = { ...fakePomodoro, [v]: patch[k] }
+    // Cuándo te hablo
+    if (patch.hablaPorSuCuenta) fakeNotices.nivel = patch.hablaPorSuCuenta
+    if (patch.vozEnAvisos) fakeNotices.voz = patch.vozEnAvisos
+    if (typeof patch.hablarEnVozAlta === 'boolean') fakeNotices.hablarEnVozAlta = patch.hablarEnVozAlta
+    if (typeof patch.sonidos === 'boolean') fakeNotices.sonidos = patch.sonidos
+    if ('silencio' in patch) fakeNotices.silencioHasta = quietUntilFor(patch.silencio)
+    if (patch.avisoTema) {
+      const apagados = new Set(fakeNotices.apagados)
+      if (patch.avisoTema.activo) apagados.delete(patch.avisoTema.id)
+      else apagados.add(patch.avisoTema.id)
+      fakeNotices.apagados = apagados
+    }
     fakeSettings = {
       ...fakeSettings,
       apps,
@@ -116,7 +145,8 @@ const previewSettings = {
       noticias: {
         fuentes: patch.noticiasFuentes ?? fakeSettings.noticias.fuentes,
         avisos: patch.noticiasAvisos ?? fakeSettings.noticias.avisos
-      }
+      },
+      avisos: fakeAvisos(patch.noticiasAvisos ?? fakeSettings.noticias.avisos)
     }
     return { ...fakeSettings, mensajes: patch.atajo ? [`Ahora me llamás con ${g.atajo}.`] : [] }
   },

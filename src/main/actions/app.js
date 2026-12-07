@@ -9,9 +9,9 @@ const CLASSROOM_WAIT_MS = 8000
 // Lo que dice de Classroom según cómo salió la lectura (o lo último que leyó)
 export function classroomReply(c, st, ctx, now = new Date()) {
   if (st.estado === 'sin-extension' && !st.leido) {
-    ctx.openSettings?.('ajustes/agenda')
+    ctx.openSettings?.('ajustes/extension')
     return {
-      text: 'Las materias de Classroom no tienen dirección secreta, así que las leo con mi extensión de Chrome. Te abrí mis ajustes: en Agenda y Gmail está cómo instalarla (es una sola vez).',
+      text: 'Las materias de Classroom no tienen dirección secreta, así que las leo con mi extensión de Chrome. Te abrí mis ajustes en «Extensión de Chrome»: son 5 pasos y es una sola vez.',
       face: 'idle'
     }
   }

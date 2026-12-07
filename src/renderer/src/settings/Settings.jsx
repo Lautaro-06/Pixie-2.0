@@ -1,19 +1,21 @@
 // La ventana de Ajustes: todo lo que antes había que tocar en config.json.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
-import { Card, Row, Toggle, TextSetting, ShortcutPicker, StandbyPicker, KeyWizard, LedScreen, WakeTrainer, CalendarWizard } from './parts.jsx'
+import { Card, Row, Toggle, Segmented, SectionHeader, TextSetting, ShortcutPicker, StandbyPicker, KeyWizard, LedScreen, WakeTrainer, CalendarWizard } from './parts.jsx'
+import NoticesSection from './NoticesSection.jsx'
+import ExtensionSection, { extensionState } from './ExtensionSection.jsx'
 
 // El menú, agrupado: lo de Pixie, el estudio, lo que se conecta con otras cosas y el sistema
 const NAV = [
   [null, [['inicio', 'Inicio']]],
-  ['Pixie', [['general', 'Vos y Pixie'], ['voz', 'Voz y escucha'], ['ia', 'Inteligencia artificial'], ['memoria', 'Memoria y privacidad']]],
+  ['Pixie', [['general', 'Vos y Pixie'], ['avisos', 'Cuándo te hablo'], ['voz', 'Voz y escucha'], ['ia', 'Inteligencia artificial'], ['memoria', 'Memoria y privacidad']]],
   ['Estudio', [['pomodoro', 'Pomodoro'], ['estudio', 'Mi estudio']]],
-  ['Conexiones', [['whatsapp', 'WhatsApp'], ['agenda', 'Agenda y Gmail'], ['noticias', 'Noticias'], ['apps', 'Apps y mapas']]],
+  ['Conexiones', [['agenda', 'Agenda y Gmail'], ['extension', 'Extensión de Chrome'], ['whatsapp', 'WhatsApp'], ['noticias', 'Noticias'], ['apps', 'Apps y mapas']]],
   ['Sistema', [['actualizaciones', 'Actualizaciones y ayuda']]]
 ]
 const SECTIONS = NAV.flatMap(([, items]) => items)
 // Los nombres viejos de las secciones (desde el menú de Pixie o pedidos por voz)
-const ALIASES = { personalizacion: 'general', mapas: 'apps', ayuda: 'actualizaciones' }
+const ALIASES = { personalizacion: 'general', mapas: 'apps', ayuda: 'actualizaciones', notificaciones: 'avisos', molestar: 'avisos', chrome: 'extension' }
 const sectionFor = (id) => ALIASES[id] ?? (SECTIONS.some(([x]) => x === id) ? id : 'inicio')
 
 const VOICES = [
@@ -72,11 +74,13 @@ export default function Settings({ section: initial = 'inicio' }) {
       </nav>
 
       <main className="content">
-        {section === 'inicio' && <Home s={s} go={setSection} />}
-        {section === 'general' && <General s={s} change={change} />}
+        {section === 'inicio' && <Home s={s} go={setSection} change={change} />}
+        {section === 'general' && <General s={s} change={change} go={setSection} />}
+        {section === 'avisos' && <NoticesSection s={s} change={change} go={setSection} />}
+        {section === 'extension' && <ExtensionSection s={s} say={say} />}
         {section === 'memoria' && <MemorySection s={s} setS={setS} say={say} />}
         {section === 'whatsapp' && <WhatsAppSection s={s} setS={setS} change={change} say={say} />}
-        {section === 'agenda' && <AgendaSection s={s} setS={setS} change={change} say={say} />}
+        {section === 'agenda' && <AgendaSection s={s} setS={setS} change={change} say={say} go={setSection} />}
         {section === 'pomodoro' && <PomodoroSection s={s} setS={setS} change={change} say={say} />}
         {section === 'estudio' && <StudySection s={s} setS={setS} change={change} say={say} />}
         {section === 'noticias' && <NewsSection s={s} change={change} say={say} />}
@@ -105,69 +109,123 @@ export default function Settings({ section: initial = 'inicio' }) {
   )
 }
 
-// ── Inicio: cómo está todo, de un vistazo ──
-function Home({ s, go }) {
-  const ext = s.agenda?.mails?.extension ?? s.agenda?.classroom?.extension ?? {}
+// ── Inicio: cómo está Pixie ahora y qué te falta probar ──
+const LEVEL_OPTIONS = [
+  ['poco', 'Poco'],
+  ['normal', 'Normal'],
+  ['mucho', 'Mucho']
+]
+const LEVEL_HINTS = {
+  poco: 'Solo lo importante: tu agenda, tus timers y la batería.',
+  normal: 'Te saludo, te propongo pausas y saco charla de vez en cuando.',
+  mucho: 'Charlo más seguido.'
+}
+
+function Home({ s, go, change }) {
+  const ext = s.agenda?.mails?.extension ?? s.agenda?.classroom?.extension ?? null
+  const extSt = extensionState(ext)
   const w = s.whatsapp
   const e = s.estudio?.resumen
+  const a = s.avisos
+  const upd = s.actualizaciones.state
+  // ok: listo; warn: hay que revisarlo; si no, es algo opcional que todavía no activaste
   const items = [
     {
       id: 'ia',
       title: 'Inteligencia artificial',
       ok: s.ia.tieneClave && s.ia.activa,
-      text: !s.ia.tieneClave ? 'Sin clave: entiendo solo pedidos simples. Es gratis y lleva un minuto.' : s.ia.activa ? `Conectada a ${s.ia.proveedor ?? 'la IA'}.` : 'Está apagada.'
+      text: !s.ia.tieneClave ? 'Con la IA entiendo cualquier frase y charlo de verdad. Es gratis y lleva un minuto.' : s.ia.activa ? `Conectada a ${s.ia.proveedor ?? 'la IA'}.` : 'Está apagada.'
     },
     {
       id: 'voz',
       title: '«Pixie, ¿estás?»',
       ok: s.voz.palabra.grabada && s.voz.palabra.activa,
-      text: !s.voz.palabra.grabada ? 'Falta grabar tu voz para que me llames sin tocar nada.' : s.voz.palabra.activa ? 'Te escucho cuando me llamás.' : 'Está apagado.'
+      text: !s.voz.palabra.grabada ? 'Grabá tu voz y llamame sin tocar nada.' : s.voz.palabra.activa ? 'Te escucho cuando me llamás.' : 'Está apagado.'
+    },
+    {
+      id: 'extension',
+      title: 'Extensión de Chrome',
+      ok: extSt.ok,
+      warn: extSt.warn,
+      text: extSt.ok ? 'Conectada: YouTube, Gmail y Classroom.' : extSt.warn ? 'Está desactualizada: hay que recargarla.' : 'Para YouTube, tus mails de Gmail y tus tareas de Classroom.'
     },
     {
       id: 'whatsapp',
       title: 'WhatsApp',
-      ok: Boolean(w?.configurado),
-      text: w?.configurado ? (w.ultimo && !w.ultimo.ok ? `El último no salió: ${w.ultimo.error}` : 'Te mando los recordatorios y los timers.') : 'Falta activarlo para que te lleguen los recordatorios.'
-    },
-    {
-      id: 'agenda',
-      title: 'Extensión de Chrome',
-      ok: Boolean(ext.conectada),
-      text: ext.conectada ? 'Conectada: leo Gmail y Classroom.' : 'Falta instalarla para Gmail, Classroom y YouTube.'
+      ok: Boolean(w?.configurado) && !(w.ultimo && !w.ultimo.ok),
+      warn: Boolean(w?.configurado && w.ultimo && !w.ultimo.ok),
+      text: w?.configurado ? (w.ultimo && !w.ultimo.ok ? `El último no salió: ${w.ultimo.error}` : 'Te mando los recordatorios y los timers.') : 'Te mando los recordatorios al celular.'
     },
     {
       id: 'estudio',
       title: 'Estudio',
-      ok: true,
+      ok: Boolean(e && (e.racha || e.hoyMin || e.semanaMin)),
       text: !e || (!e.racha && !e.hoyMin && !e.semanaMin)
-        ? 'Todavía no hay estudio anotado: arrancá un Pomodoro y lo voy anotando.'
+        ? 'Arrancá un Pomodoro y voy anotando cuánto estudiás.'
         : `${e.racha ? `Racha de ${e.racha} ${e.racha === 1 ? 'día' : 'días'}` : 'Sin racha por ahora'}; ${e.hoyMin ? `hoy estudiaste ${minutesLabel(e.hoyMin)}` : 'hoy todavía no estudiaste'}.`
     },
     {
       id: 'actualizaciones',
       title: `Versión ${s.version}`,
-      ok: s.actualizaciones.state !== 'ready' && s.actualizaciones.state !== 'error',
+      ok: upd !== 'ready' && upd !== 'error',
+      warn: upd === 'ready' || upd === 'error',
       text: s.actualizaciones.texto
     }
   ]
+  const tag = (it) => (it.ok ? ['ok', 'Listo'] : it.warn ? ['warn', 'Revisar'] : ['todo', 'Opcional'])
   const name = s.general.nombre ? `, ${s.general.nombre}` : ''
   return (
     <>
-      <Header title={`Hola${name}`} text="Acá ves cómo está todo. Lo que dice «Falta» se arregla tocando «Configurar»." />
-      <div className="home-grid">
-        {items.map((it) => (
-          <section key={it.id} className="home-card">
-            <div className="home-head">
-              <span className={`state-dot ${it.ok ? 'ok' : 'todo'}`} aria-hidden="true" />
-              <strong>{it.title}</strong>
-              <span className={`state-tag ${it.ok ? 'ok' : 'todo'}`}>{it.ok ? 'Listo' : 'Falta'}</span>
-            </div>
-            <p>{it.text}</p>
-            <button type="button" className="button secondary" onClick={() => go(it.id)}>
-              {it.ok ? 'Ver' : 'Configurar'}
+      <header className="home-hero">
+        <LedScreen scale={2} />
+        <div>
+          <h1>Hola{name}</h1>
+          <p>Acá elegís cómo me porto. Lo que te digo sin que me lo pidas lo manejás desde «Cuándo te hablo».</p>
+        </div>
+      </header>
+
+      <Card title="Ahora">
+        <Row label="Cuánto hablo por mi cuenta" hint={LEVEL_HINTS[a.nivel]}>
+          <Segmented label="Cuánto hablo por mi cuenta" options={LEVEL_OPTIONS} value={a.nivel} onChange={(hablaPorSuCuenta) => change({ hablaPorSuCuenta })} />
+        </Row>
+        <Row label="No molestar" hint={a.silencio ? `En silencio ${a.silencio}. Los recordatorios te llegan igual.` : 'Me callo un rato. Los recordatorios te llegan igual.'}>
+          {a.silencio ? (
+            <button type="button" className="button secondary" onClick={() => change({ silencio: 0 })}>
+              Volver a hablar
             </button>
-          </section>
-        ))}
+          ) : (
+            <div className="buttons">
+              <button type="button" className="button secondary" onClick={() => change({ silencio: 60 })}>
+                1 hora
+              </button>
+              <button type="button" className="button secondary" onClick={() => change({ silencio: 'manana' })}>
+                Hasta mañana
+              </button>
+            </div>
+          )}
+        </Row>
+        <button type="button" className="text-link" onClick={() => go('avisos')}>
+          Elegir de qué te hablo y qué digo en voz alta
+        </button>
+      </Card>
+
+      <h2 className="group-title">Para sacarme más jugo</h2>
+      <div className="home-grid">
+        {items.map((it) => {
+          const [kind, label] = tag(it)
+          return (
+            <section key={it.id} className={`home-card ${kind}`}>
+              <div className="home-head">
+                <strong>{it.title}</strong>
+                <span className={`state-tag ${kind}`}>{label}</span>
+              </div>
+              <p>{it.text}</p>
+              <button type="button" className={`button${it.warn ? '' : ' secondary'}`} onClick={() => go(it.id)}>
+                {it.ok ? 'Ver' : it.warn ? 'Revisar' : 'Activar'}
+              </button>
+            </section>
+          )
+        })}
       </div>
       <Card title="Cosas para pedirme">
         <ul className="examples">
@@ -386,14 +444,7 @@ function MemorySection({ s, setS, say }) {
   )
 }
 
-function Header({ title, text }) {
-  return (
-    <header className="section-head">
-      <h1>{title}</h1>
-      {text && <p>{text}</p>}
-    </header>
-  )
-}
+const Header = SectionHeader
 
 // ── Pomodoro: el plan de estudio en bloques ──
 const POMODORO_TIMES = [30, 60, 90, 120, 180, 240]
@@ -1017,11 +1068,11 @@ function AppsSection({ s, setS, change, say }) {
   )
 }
 
-function General({ s, change }) {
+function General({ s, change, go }) {
   const g = s.general
   return (
     <>
-      <Header title="Vos y Pixie" text="Lo básico: cómo te llamás, dónde estás, cómo llamarme y cómo me comporto." />
+      <Header title="Vos y Pixie" text="Lo básico: cómo te llamás, dónde estás, cómo me llamás y cómo me ves en la pantalla." />
       <Card title="Vos">
         <Row label="Tu nombre" hint="Así te saludo." htmlFor="nombre">
           <TextSetting id="nombre" value={g.nombre} placeholder="¿Cómo te llamás?" onSave={(nombre) => change({ nombre })} />
@@ -1030,24 +1081,26 @@ function General({ s, change }) {
           <TextSetting id="ciudad" value={g.ciudad} placeholder="Buenos Aires" onSave={(ciudad) => change({ ciudad })} />
         </Row>
       </Card>
-      <Card title="Cómo llamarme" note="También podés decir «Pixie, ¿estás?» (se activa en Voz) o tocar mi cara. Clic derecho en mi cara abre mi menú.">
+      <Card title="Cómo llamarme" note="También podés decir «Pixie, ¿estás?» (se activa en Voz y escucha) o tocar mi cara. Clic derecho en mi cara abre mi menú.">
         <Row label="Atajo de teclado" hint="Tiene que llevar Ctrl o Alt. Si otro programa ya lo usa, te aviso.">
           <ShortcutPicker current={g.atajo} onChange={(atajo) => change({ atajo })} />
         </Row>
-      </Card>
-      <Card title="Comportamiento">
         <Row label="Arrancar con Windows" hint="Me abro sola cuando prendés la compu.">
           <Toggle label="Arrancar con Windows" on={g.arrancarConWindows} onChange={(v) => change({ arrancarConWindows: v })} />
         </Row>
-        <Row label="Recordatorios de salud" hint="Te pregunto si tomaste agua y te propongo pausas.">
-          <Toggle label="Recordatorios de salud" on={g.recordatoriosSalud} onChange={(v) => change({ recordatoriosSalud: v })} />
-        </Row>
-        <Row label="Correrme si dejás el mouse encima" hint="Así no tapo un botón que tenés que tocar. Para llamarme usá el atajo; para moverme a mano, llamame y arrastrame.">
+      </Card>
+      <Card title="En tu pantalla" note="Cuando te hablo, reacciono o me llamás, vuelve mi cara. El clima del resumen se actualiza cada media hora.">
+        <Row label="Correrme si dejás el mouse encima" hint="Así no tapo un botón que tenés que tocar. Para moverme a mano, llamame y arrastrame.">
           <Toggle label="Correrme si dejás el mouse encima" on={g.esquivarMouse} onChange={(v) => change({ esquivarMouse: v })} />
         </Row>
-      </Card>
-      <Card title="Mi pantallita cuando no me usás" note="Cuando te hablo, reacciono o me llamás, vuelve mi cara. El clima del resumen se actualiza cada media hora.">
+        <p className="sub-label">Mi pantallita cuando no me usás</p>
         <StandbyPicker value={s.apariencia.pantallaReposo} onChange={(pantallaReposo) => change({ pantallaReposo })} />
+      </Card>
+      <Card title="¿Hablo mucho o muy poco?">
+        <p className="card-text">Los avisos de agua y pausas, las charlas, «no molestar» y lo que digo en voz alta están en su propio lugar.</p>
+        <button type="button" className="button secondary" onClick={() => go('avisos')}>
+          Ir a Cuándo te hablo
+        </button>
       </Card>
     </>
   )
@@ -1062,17 +1115,16 @@ function ago(ms) {
   return h < 24 ? `hace ${h} ${h === 1 ? 'hora' : 'horas'}` : `hace ${Math.round(h / 24)} días`
 }
 
-function ClassroomCard({ c, setS, change, say }) {
+function ClassroomCard({ c, setS, change, say, go }) {
   const ext = c.extension
   const [reading, setReading] = useState(false)
-  const [steps, setSteps] = useState(!ext.conectada && !c.leido)
   let state
   if (ext.vieja) state = 'La extensión está desactualizada: en chrome://extensions tocá el botón de recargar de «Pixie para Chrome».'
   else if (c.estado === 'leyendo' || reading) state = 'Leyendo tus Pendientes…'
   else if (c.leido) {
     const tareas = c.tareas === 0 ? 'no tenías tareas asignadas' : c.tareas === 1 ? 'tenías 1 tarea' : `tenías ${c.tareas} tareas`
     state = `Leí tus Pendientes ${ago(c.leido)}: ${tareas}${c.conFecha ? ` (${c.conFecha} con fecha de entrega, ya están en la agenda)` : ''}.${c.error ? ` La última vez no pude: ${c.error}` : ''}`
-  } else if (!ext.conectada) state = 'Todavía no está conectada la extensión de Chrome (o Chrome está cerrado).'
+  } else if (!ext.conectada) state = 'Lo leo con mi extensión de Chrome, que todavía no está conectada (o Chrome está cerrado).'
   else state = c.error ? `No pude leer Classroom: ${c.error}` : 'La extensión está conectada. Tocá «Leer ahora».'
   return (
     <Card
@@ -1084,76 +1136,32 @@ function ClassroomCard({ c, setS, change, say }) {
         <Toggle label="Avisarme de las entregas de Classroom" on={c.avisos} onChange={(v) => change({ classroomAvisos: v })} />
       </Row>
       <div className="buttons">
-        <button
-          type="button"
-          className="button"
-          disabled={reading}
-          onClick={async () => {
-            setReading(true)
-            const r = await api.settings.readClassroom()
-            setReading(false)
-            setS(r)
-            say(r.mensaje)
-          }}
-        >
-          {reading ? 'Leyendo…' : 'Leer ahora'}
-        </button>
-        <button type="button" className="button secondary" onClick={() => setSteps(!steps)}>
-          {steps ? 'Ocultar los pasos' : 'Cómo instalar la extensión'}
-        </button>
+        {ext.conectada ? (
+          <button
+            type="button"
+            className="button"
+            disabled={reading}
+            onClick={async () => {
+              setReading(true)
+              const r = await api.settings.readClassroom()
+              setReading(false)
+              setS(r)
+              say(r.mensaje)
+            }}
+          >
+            {reading ? 'Leyendo…' : 'Leer ahora'}
+          </button>
+        ) : (
+          <button type="button" className="button" onClick={() => go('extension')}>
+            Instalar la extensión
+          </button>
+        )}
       </div>
-      {steps && (
-        <div className="wizard">
-          <ol className="steps">
-            <li>
-              <span>
-                Abrí la carpeta de la extensión. Es <b>extension-chrome</b>, adentro de la carpeta de Pixie.
-              </span>
-              <button type="button" className="button secondary" onClick={() => api.settings.openExtensionFolder()}>
-                Abrir la carpeta
-              </button>
-            </li>
-            <li>
-              <span>
-                En Chrome, pegá <b>chrome://extensions</b> en la barra de direcciones y apretá Enter.
-              </span>
-              <button
-                type="button"
-                className="button secondary"
-                onClick={async () => {
-                  await api.settings.copyExtensionsAddress()
-                  say('Copiado: pegalo en la barra de Chrome con Ctrl+V.')
-                }}
-              >
-                Copiar
-              </button>
-            </li>
-            <li>
-              <span>
-                Prendé <b>«Modo de desarrollador»</b> (arriba a la derecha).
-              </span>
-            </li>
-            <li>
-              <span>
-                Tocá <b>«Cargar extensión sin empaquetar»</b> y elegí la carpeta <b>extension-chrome</b> del paso 1.
-              </span>
-            </li>
-            <li>
-              <span>
-                <b>Listo:</b> en menos de un minuto se conecta y leo tus Pendientes. En Chrome tenés que haber entrado a Classroom con tu cuenta.
-              </span>
-            </li>
-          </ol>
-          <p className="note">
-            Si ya la tenías instalada desde la carpeta del proyecto, quitala y cargá esta: con cada versión nueva de Pixie se actualiza sola y solo tenés que tocar recargar.
-          </p>
-        </div>
-      )}
     </Card>
   )
 }
 
-function MailCard({ m, setS, change, say }) {
+function MailCard({ m, setS, change, say, go }) {
   const ext = m.extension
   const [reading, setReading] = useState(false)
   let state
@@ -1163,7 +1171,7 @@ function MailCard({ m, setS, change, say }) {
     const n = m.sinLeer === 0 ? 'no tenías mails sin leer' : m.sinLeer === 1 ? 'tenías 1 mail sin leer' : `tenías ${m.sinLeer} mails sin leer`
     const where = m.cuentas.length ? ` (${m.cuentas.join(', ')})` : ''
     state = `Miré tu Gmail${where} ${ago(m.leido)}: ${n}.${m.error ? ` La última vez no pude: ${m.error}` : ''}`
-  } else if (!ext.conectada) state = 'Todavía no está conectada la extensión de Chrome (o Chrome está cerrado). Los pasos para instalarla están en Classroom, acá arriba.'
+  } else if (!ext.conectada) state = 'Los miro con mi extensión de Chrome, que todavía no está conectada (o Chrome está cerrado).'
   else state = m.error ? `No pude mirar tus mails: ${m.error}` : 'La extensión está conectada. Tocá «Mirar ahora».'
   return (
     <Card
@@ -1186,26 +1194,32 @@ function MailCard({ m, setS, change, say }) {
         </Row>
       )}
       <div className="buttons">
-        <button
-          type="button"
-          className="button"
-          disabled={reading}
-          onClick={async () => {
-            setReading(true)
-            const r = await api.settings.readMails()
-            setReading(false)
-            setS(r)
-            say(r.mensaje)
-          }}
-        >
-          {reading ? 'Mirando…' : 'Mirar ahora'}
-        </button>
+        {ext.conectada ? (
+          <button
+            type="button"
+            className="button"
+            disabled={reading}
+            onClick={async () => {
+              setReading(true)
+              const r = await api.settings.readMails()
+              setReading(false)
+              setS(r)
+              say(r.mensaje)
+            }}
+          >
+            {reading ? 'Mirando…' : 'Mirar ahora'}
+          </button>
+        ) : (
+          <button type="button" className="button" onClick={() => go('extension')}>
+            Instalar la extensión
+          </button>
+        )}
       </div>
     </Card>
   )
 }
 
-function AgendaSection({ s, setS, change, say }) {
+function AgendaSection({ s, setS, change, say, go }) {
   const list = s.agenda.calendarios
   const hint = (c) => {
     if (c.error) return `No lo pude leer: ${c.error}`
@@ -1236,8 +1250,8 @@ function AgendaSection({ s, setS, change, say }) {
           ))}
         </Card>
       )}
-      {s.agenda.classroom && <ClassroomCard c={s.agenda.classroom} setS={setS} change={change} say={say} />}
-      {s.agenda.mails && <MailCard m={s.agenda.mails} setS={setS} change={change} say={say} />}
+      {s.agenda.classroom && <ClassroomCard c={s.agenda.classroom} setS={setS} change={change} say={say} go={go} />}
+      {s.agenda.mails && <MailCard m={s.agenda.mails} setS={setS} change={change} say={say} go={go} />}
       <Card title={list.length ? 'Sumar otro calendario de Google' : 'Sumar tu Google Calendar'}>
         <CalendarWizard
           onAdded={(r) => {
