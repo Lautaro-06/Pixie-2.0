@@ -368,6 +368,16 @@ export function createMemory(file) {
       }
       if (changed) save()
     },
+    // Cerraste el aviso o le dijiste «ahora no»: cuenta como dos veces sin darle bola (así enseguida lo dice
+    // menos seguido). Sin kind: el último que dijo, si fue hace menos de 3 minutos.
+    noticeDismissed(kind, now = new Date()) {
+      const list = kind ? [data.iniciativa[kind]].filter(Boolean) : Object.values(data.iniciativa).filter((e) => e.esperando && now - new Date(e.at) < 3 * MIN)
+      for (const e of list) {
+        e.esperando = false
+        e.ignorados = Math.min(20, e.ignorados + 2)
+      }
+      if (list.length) save()
+    },
     noticeFactor(kind) {
       const e = data.iniciativa[kind]
       return e ? 2 ** Math.min(3, Math.floor(e.ignorados / 2)) : 1

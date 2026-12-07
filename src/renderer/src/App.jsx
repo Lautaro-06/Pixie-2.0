@@ -16,7 +16,40 @@ function MicIcon() {
   )
 }
 
+function SpeakerIcon({ on }) {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+      <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+      {on ? (
+        <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" />
+      ) : (
+        <path d="M17 9l5 6M22 9l-5 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      )}
+    </svg>
+  )
+}
+
+function NoteIcon({ on }) {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+      <path d="M9 17V5l10-2v12" stroke="currentColor" strokeWidth="2" fill="none" strokeLinejoin="round" />
+      <circle cx="6.5" cy="17.5" r="2.5" fill="currentColor" />
+      <circle cx="16.5" cy="15.5" r="2.5" fill="currentColor" />
+      {!on && <path d="M3 3l18 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />}
+    </svg>
+  )
+}
+
+function MoonIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+      <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor" />
+    </svg>
+  )
+}
+
 const STARTERS = ['buen día', '¿qué tengo esta semana?', 'anotá comprar cartuchos', 'contame un chiste']
+const hhmm = (ms) => new Date(ms).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 const SLEEP_AFTER_MS = 2 * 60 * 1000 // se duerme si no lo usás un rato
 const SLEEP_WHEN_TIRED_MS = 45 * 1000
 const WAKE_DISTANCE = 140 // se despierta si acercás el mouse
@@ -66,7 +99,9 @@ export default function App() {
   const [booting, setBooting] = useState(true) // animación al arrancar
   const [voiceAvailable, setVoiceAvailable] = useState(hasSpanishVoice)
   const [shortcut, setShortcut] = useState('Ctrl+Espacio')
-  const [notice, setNotice] = useState(null) // aviso que Pixie da por su cuenta
+  const [notice, setNotice] = useState(null) // aviso que Pixie da por su cuenta: { text, suggestions, kind, apagable }
+  const [quietUntil, setQuietUntil] = useState(0) // «no molestar» hasta esta hora (ms)
+  const [clock, setClock] = useState(Date.now()) // para que «no molestar» se apague solo a su hora
   const [feeling, setFeeling] = useState('normal')
   const [standbyMode, setStandbyMode] = useState('cara') // qué muestra en reposo: cara | reloj | resumen
   const [weather, setWeather] = useState(null) // { temp, icon } para el resumen
@@ -239,6 +274,16 @@ export default function App() {
         setPomo(info.pomodoro)
       }
       if (info.timers) setTimers(info.timers)
+      if (info.silencioHasta) setQuietUntil(info.silencioHasta)
+      // La voz y los sonidos ahora viven en config.json (también se eligen en Ajustes y en el menú).
+      // Si nunca se eligieron ahí, pasa lo que esta ventanita tenía guardado.
+      const p = info.preferencias
+      if (p?.elegidas) {
+        setVoiceOn(p.voz)
+        setSoundsOn(p.sonidos)
+      } else if (p && (!loadPref('pixie.voz') || !loadPref('pixie.sonidos'))) {
+        api.prefs?.({ voz: loadPref('pixie.voz'), sonidos: loadPref('pixie.sonidos') })
+      }
     }).catch(() => {})
     const stopVoices = onVoicesReady(() => setVoiceAvailable(hasSpanishVoice()))
     const stopEvents = api.onEvent((event) => {
@@ -255,6 +300,16 @@ export default function App() {
       }
       if (event.type === 'feeling') setFeeling(event.feeling)
       if (event.type === 'ajustes' && event.pantallaReposo) setStandbyMode(event.pantallaReposo)
+      if (event.type === 'ajustes' && typeof event.voz === 'boolean') {
+        setVoiceOn(event.voz)
+        savePref('pixie.voz', event.voz)
+        if (!event.voz) stopSpeaking()
+      }
+      if (event.type === 'ajustes' && typeof event.sonidos === 'boolean') {
+        setSoundsOn(event.sonidos)
+        savePref('pixie.sonidos', event.sonidos)
+      }
+      if (event.type === 'silencio') setQuietUntil(event.hasta ?? 0)
       if (event.type === 'clima') setWeather({ temp: event.temp, icon: event.icon })
       // Volviste de suspender o desbloqueaste la compu: el micrófono suele quedar muerto, se reabre
       if (event.type === 'microfono') {
@@ -304,10 +359,11 @@ export default function App() {
       // Pixie habla por su cuenta: aparece arriba de la cara sin sacarte el teclado
       if (event.type === 'notice') {
         wake()
+        const about = { kind: event.kind, apagable: Boolean(event.apagable) }
         if (expandedRef.current) {
-          setReply({ text: event.text, suggestions: event.suggestions })
+          setReply({ text: event.text, suggestions: event.suggestions, ...about })
         } else {
-          setNotice({ text: event.text, suggestions: event.suggestions })
+          setNotice({ text: event.text, suggestions: event.suggestions, ...about })
           clearTimeout(noticeTimer.current)
           noticeTimer.current = setTimeout(() => setNotice(null), Math.max(8000, event.text.length * 90))
         }
@@ -345,6 +401,45 @@ export default function App() {
     }, 5000)
     return () => clearInterval(id)
   }, [expanded, notice, feeling, game])
+
+  // «No molestar» se apaga solo a su hora: mira el reloj cada medio minuto mientras está prendido
+  useEffect(() => {
+    if (!quietUntil) return
+    const id = setInterval(() => setClock(Date.now()), 30000)
+    return () => clearInterval(id)
+  }, [quietUntil])
+  const quiet = quietUntil > clock
+
+  async function toggleQuiet() {
+    lastActivity.current = Date.now()
+    const r = await api.prefs?.({ silencio: quiet ? 0 : 60 })
+    setClock(Date.now())
+    if (r) setQuietUntil(r.silencioHasta ?? 0)
+  }
+
+  // El globito: cerrarlo le dice a Pixie que ese aviso no te sirvió; «No me digas más esto» lo apaga
+  function dismissNotice() {
+    if (notice?.kind) api.noticeFeedback?.({ kind: notice.kind, accion: 'cerrar' })
+    setNotice(null)
+  }
+
+  async function muteTopic(kind, where = 'notice') {
+    let r = null
+    try {
+      r = await api.noticeFeedback?.({ kind, accion: 'apagar' })
+    } catch {
+      // si no se pudo, el aviso queda como estaba
+    }
+    if (!r) return
+    if (where === 'reply') {
+      setReply({ text: r.text })
+    } else {
+      setNotice({ text: r.text })
+      clearTimeout(noticeTimer.current)
+      noticeTimer.current = setTimeout(() => setNotice(null), 7000)
+    }
+    react(r.face ?? 'wink')
+  }
 
   useEffect(() => {
     gameRef.current = game
@@ -703,12 +798,14 @@ export default function App() {
     setVoiceOn(next)
     if (!next) stopSpeaking()
     savePref('pixie.voz', next)
+    api.prefs?.({ voz: next })
   }
 
   function toggleSounds() {
     const next = !soundsOn
     setSoundsOn(next)
     savePref('pixie.sonidos', next)
+    api.prefs?.({ sonidos: next })
     if (next) playSound('happy')
   }
 
@@ -768,6 +865,11 @@ export default function App() {
                 ))}
               </div>
             )}
+            {reply?.apagable && !busy && !listening && (
+              <button type="button" className="mute-topic" onClick={() => muteTopic(reply.kind, 'reply')}>
+                No me digas más esto
+              </button>
+            )}
           </div>
           <form
             className="ask"
@@ -799,13 +901,33 @@ export default function App() {
             <button type="submit" disabled={busy || !input.trim()}>Enviar</button>
           </form>
           <div className="footer">
-            <button type="button" className="link" onClick={toggleVoice} title={voiceAvailable ? '' : 'Windows no tiene una voz en español instalada'}>
-              {voiceAvailable ? (voiceOn ? 'Voz: sí' : 'Voz: no') : 'Sin voz en español'}
-            </button>
-            <button type="button" className="link" onClick={toggleSounds}>
-              {soundsOn ? 'Sonidos: sí' : 'Sonidos: no'}
-            </button>
-            <span>{wakeTemplates ? 'Decí «Pixie, ¿estás?»' : voiceShortcut ? `${voiceShortcut}: hablar` : 'Esc para cerrar'}</span>
+            <div className="toggles">
+              <button
+                type="button"
+                className={`pill${voiceOn && voiceAvailable ? ' on' : ''}`}
+                onClick={toggleVoice}
+                aria-pressed={voiceOn}
+                title={voiceAvailable ? (voiceOn ? 'Te contesto en voz alta. Tocá para que sea solo escrito.' : 'Te contesto solo escrito. Tocá para que hable.') : 'Windows no tiene una voz en español instalada'}
+              >
+                <SpeakerIcon on={voiceOn && voiceAvailable} />
+                {voiceAvailable ? 'Voz' : 'Sin voz'}
+              </button>
+              <button type="button" className={`pill${soundsOn ? ' on' : ''}`} onClick={toggleSounds} aria-pressed={soundsOn} title={soundsOn ? 'Hago soniditos. Tocá para apagarlos.' : 'Sin sonidos. Tocá para prenderlos.'}>
+                <NoteIcon on={soundsOn} />
+                Sonidos
+              </button>
+              <button
+                type="button"
+                className={`pill${quiet ? ' on quiet' : ''}`}
+                onClick={toggleQuiet}
+                aria-pressed={quiet}
+                title={quiet ? `No te hablo por mi cuenta hasta las ${hhmm(quietUntil)}. Tocá para que vuelva a hablar.` : 'No te hablo por mi cuenta durante 1 hora (los recordatorios, igual).'}
+              >
+                <MoonIcon />
+                {quiet ? `Hasta ${hhmm(quietUntil)}` : 'No molestar'}
+              </button>
+            </div>
+            <span className="hint">{wakeTemplates ? 'Decí «Pixie, ¿estás?»' : voiceShortcut ? `${voiceShortcut}: hablar` : 'Esc: cerrar'}</span>
           </div>
         </section>
       )}
@@ -831,13 +953,26 @@ export default function App() {
               ))}
             </div>
           )}
+          {notice.apagable && (
+            <button
+              type="button"
+              className="mute-topic"
+              onClick={(e) => {
+                e.stopPropagation()
+                muteTopic(notice.kind)
+              }}
+            >
+              No me digas más esto
+            </button>
+          )}
           <button
             type="button"
             className="close"
             aria-label="Cerrar aviso"
+            title="Cerrar (lo voy a decir menos seguido)"
             onClick={(e) => {
               e.stopPropagation()
-              setNotice(null)
+              dismissNotice()
             }}
           >
             ×
@@ -859,8 +994,14 @@ export default function App() {
       </div>
 
       {!expanded && !notice && (
-        <button type="button" className="talk" onClick={open} title={wakeTemplates ? `O con ${shortcut}` : undefined}>
-          {wakeTemplates ? '«Pixie, ¿estás?»' : shortcut}
+        <button
+          type="button"
+          className={`talk${quiet ? ' is-quiet' : ''}`}
+          onClick={open}
+          title={quiet ? `No molestar hasta las ${hhmm(quietUntil)}: no te hablo por mi cuenta (los recordatorios, igual). Llamame con ${shortcut}.` : wakeTemplates ? `O con ${shortcut}` : undefined}
+        >
+          {quiet && <MoonIcon />}
+          {quiet ? `Silencio hasta ${hhmm(quietUntil)}` : wakeTemplates ? '«Pixie, ¿estás?»' : shortcut}
         </button>
       )}
     </div>

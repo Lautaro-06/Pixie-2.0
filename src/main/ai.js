@@ -24,7 +24,7 @@ const SLOW_MS = 3000 // más que esto queda anotado en el historial, para saber 
 // Si el pedido es de un solo paso, no hace falta otra vuelta de la IA para contestar: es más rápido.
 const FINAL_TOOLS = new Set([
   'abrir', 'cerrar_app', 'buscar', 'volumen', 'musica', 'crear_timer', 'cancelar_timers', 'agendar', 'agregar_pendiente',
-  'completar_pendiente', 'captura', 'bloquear_pc', 'apagar_pc', 'no_molestar', 'jugar',
+  'completar_pendiente', 'captura', 'bloquear_pc', 'apagar_pc', 'no_molestar', 'cuanto_hablo', 'jugar',
   'reproducir', 'youtube', 'registrar_agua', 'registrar_pausa', 'respaldar', 'brillo', 'bluetooth', 'whatsapp', 'voz',
   'abrir_noticia', 'escribir', 'teclas', 'atajo', 'desplazar', 'ventana', 'cambiar_atajo', 'actualizar'
 ])

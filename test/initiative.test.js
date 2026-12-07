@@ -133,8 +133,10 @@ test('lo de todo el día lo pregunta a la noche, y si no estabas, al otro día',
   const tomorrow = new Date(2026, 9, 1, 9)
   mem.markDone('resumen', tomorrow)
   assert.deepEqual(ini.tick(tomorrow, base, mem).notices.map((n) => n.text), ['¡Volviste!']) // de a una cosa por vez
-  const next = new Date(tomorrow.getTime() + 5000)
-  assert.deepEqual(ini.tick(next, base, mem).notices.map((n) => n.text), ['Ayer tenías el cumple de Sofi. ¿Cómo te fue?'])
+  const soon = new Date(tomorrow.getTime() + 5000)
+  assert.deepEqual(kinds(ini.tick(soon, base, mem)), [], 'no encadena dos avisos seguidos')
+  const later = new Date(tomorrow.getTime() + TIMES.separacion)
+  assert.deepEqual(ini.tick(later, base, mem).notices.map((n) => n.text), ['Ayer tenías el cumple de Sofi. ¿Cómo te fue?'])
 })
 
 test('pasadas 20 horas ya no pregunta', () => {
@@ -162,7 +164,7 @@ test('si hace rato que no hablan, charla por su cuenta (pocas veces y sin repeti
   assert.ok(!second[0].text.includes('Pong')) // no repite lo mismo
   ini.tick(at(14, 30), base, mem)
   ini.tick(at(16), base, mem)
-  assert.deepEqual(kinds(ini.tick(at(17, 30), base, mem)), []) // hasta 4 por día
+  assert.deepEqual(kinds(ini.tick(at(17, 30), base, mem)), []) // hasta 3 por día (hablando «normal»)
 })
 
 test('no charla si le hablaste hace poco, si estás estudiando o de noche', () => {

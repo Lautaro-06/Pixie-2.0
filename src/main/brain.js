@@ -489,9 +489,20 @@ const RULES = [
     return /^(todo|todo lo que sabes)$/.test(m[1]) ? intent('olvidar_todo') : intent('olvidar', { buscar: m[1] })
   },
 
-  // No molestar
+  // Cuánto habla por su cuenta: «hablá menos», «sos muy molesta», «hablá más» (no «hablá más fuerte»: eso es la voz)
+  (t) =>
+    /\b(habla(s)? menos|no (me )?hables tanto|deja de hablar tanto|hablas (mucho|demasiado)|menos charla|sos (muy |re |medio |un poco )?(molest[ao]|pesad[ao]|dens[ao]|insoportable)|me (molestas|tenes (podrid[ao]|hart[ao]|cansad[ao])))\b/.test(t)
+      ? intent('cuanto_hablo', { cambio: 'menos' })
+      : null,
+  (t) =>
+    /\b(habla(me)? mas|charla(me)? mas|quiero que hables mas|saca(me)? mas charla)\b/.test(t) && !/\bmas (fuerte|alto|bajo|despacio|lento|rapido|claro)\b/.test(t)
+      ? intent('cuanto_hablo', { cambio: 'mas' })
+      : null,
+
+  // No molestar («hasta mañana»: hasta las 8 de la mañana que viene)
   (t) => {
     if (!/\b(no (me )?molestes|modo no molestar|no hables|silencio por|dejame tranquil[oa]|dejame concentrar)\b/.test(t)) return null
+    if (/\bhasta (manana|el otro dia)\b/.test(t)) return intent('no_molestar', { minutos: 'manana' })
     const d = parseDuration(t)
     return intent('no_molestar', { minutos: d ? Math.round(d.seconds / 60) : 60 })
   },

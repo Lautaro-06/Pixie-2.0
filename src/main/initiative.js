@@ -1,7 +1,9 @@
 // Iniciativa: Pixie habla primero cuando tiene sentido. Cada 5 segundos mira
 // cómo está todo y decide si avisar algo. No molesta en pantalla completa ni
 // en modo "no molestar" (salvo recordatorios y batería muy baja).
+// Cuánto habla y de qué lo elegís vos (notices.js): con «poco» solo dice lo que le pediste.
 import { sensitiveTopic } from './sensitive.js'
+import { ALWAYS, LEVEL_PARAMS, noticePrefs, topicOn } from './notices.js'
 import { dayKey, startOfDay, addDays } from './dates.js'
 import { ageText } from './memory.js'
 import { feeling } from './feelings.js'
@@ -17,9 +19,10 @@ export const TIMES = {
   charla: 90 * MIN, // habla de algo por su cuenta si no charlaron en este rato
   charlaTrasVolver: 15 * MIN, // pero no apenas te sentás
   agua: 2 * 60 * MIN, // recuerda tomar agua si no anotaste un vaso en este rato
-  ocioAntesDeEntrega: 20 * MIN // jugando o con videos a la noche y mañana entregás algo
+  ocioAntesDeEntrega: 20 * MIN, // jugando o con videos a la noche y mañana entregás algo
+  separacion: 15 * MIN // entre dos avisos que da por su cuenta (con «mucho», la mitad; con «poco», el doble)
 }
-const CHARLAS_POR_DIA = 4
+const DEFAULT_PREFS = noticePrefs({})
 // No interrumpe si estás concentrado
 const FOCUSED = new Set(['estudio', 'juego'])
 
@@ -87,12 +90,15 @@ export function createInitiative(times = TIMES, rng = Math.random) {
     offlineDesde: null,
     offlineAvisado: false,
     ultimaNoticia: 0,
-    ocioDesde: null
+    ocioDesde: null,
+    ultimoAviso: 0, // el último aviso que dio por su cuenta (para no encadenar dos)
+    offlineDicho: false // si llegó a decir que se cortó internet (si no, tampoco dice que volvió)
   }
   // Si no le das bola a un tipo de aviso, lo dice menos seguido (x2, x4, hasta x8)
   const factor = (memory, kind) => Math.max(1, memory.noticeFactor?.(kind) ?? 1)
 
-  // snap: { inactivoSeg, bloqueada, online, bateria, pantallaCompleta, enReunion, actividad, silencioHasta, pomodoro, salud }
+  // snap: { inactivoSeg, bloqueada, online, bateria, pantallaCompleta, enReunion, actividad, silencioHasta, pomodoro, salud, avisos }
+  // avisos: lo que elegiste en Ajustes → Cuándo te hablo (noticePrefs de notices.js)
   // memory: la memoria de Pixie. Devuelve { notices, presence }.
   function tick(now, snap, memory) {
     const t = now.getTime()
@@ -101,8 +107,18 @@ export function createInitiative(times = TIMES, rng = Math.random) {
     let presence = null
     // En pantalla completa, en una reunión o llamada, o en "no molestar": callado
     const quiet = Boolean(snap.pantallaCompleta) || Boolean(snap.enReunion) || (snap.silencioHasta ?? 0) > t
+    const prefs = snap.avisos ?? DEFAULT_PREFS
+    const level = LEVEL_PARAMS[prefs.nivel] ?? LEVEL_PARAMS.normal
+    // ¿Puede sacar este tema? (los recordatorios de salud apagados también apagan las pausas)
+    const on = (kind) => topicOn(prefs, kind) && !(snap.salud === false && (kind === 'agua' || kind === 'pausa'))
+    // Lo que dice por su cuenta va espaciado: si recién dijo algo, espera
+    const spaced = () => t - s.ultimoAviso >= (times.separacion ?? TIMES.separacion) * level.separacion
+    const push = (notice) => {
+      notices.push(notice)
+      if (!ALWAYS.has(notice.kind)) s.ultimoAviso = t
+    }
     const say = (notice) => {
-      if (notice.urgent || !quiet) notices.push(notice)
+      if (notice.urgent || !quiet) push(notice)
     }
 
     // Recordatorios de la agenda: siempre
@@ -126,7 +142,7 @@ export function createInitiative(times = TIMES, rng = Math.random) {
         s.ausenteDesde = null
         s.activoDesde = t
         presence = 'volvio'
-        if (fuera >= times.saludoAlVolver && memory.doneToday('resumen', now)) {
+        if (fuera >= times.saludoAlVolver && memory.doneToday('resumen', now) && on('volvio')) {
           const nombre = memory.getName()
           // Lo que pasó mientras no estabas y lo que viene hoy
           const extra = []
@@ -144,12 +160,12 @@ export function createInitiative(times = TIMES, rng = Math.random) {
       // Resumen del día la primera vez que te ve
       if (!memory.doneToday('resumen', now) && now.getHours() >= 5 && !quiet) {
         memory.markDone('resumen', now)
-        notices.push({ kind: 'resumen' })
+        if (on('resumen')) push({ kind: 'resumen' })
         s.activoDesde = t // el día arranca ahora: la pausa se cuenta desde acá
       }
 
-      // Pausa activa
-      if (t - s.activoDesde >= times.pausaCada * factor(memory, 'pausa') && !snap.pomodoro) {
+      // Pausa activa (si recién te dijo otra cosa, espera un poco)
+      if (t - s.activoDesde >= times.pausaCada * factor(memory, 'pausa') && !snap.pomodoro && on('pausa') && (quiet || spaced())) {
         const minutos = Math.round((t - s.activoDesde) / MIN)
         s.activoDesde = t
         say({
@@ -181,7 +197,7 @@ export function createInitiative(times = TIMES, rng = Math.random) {
         if (s.racha.categoria !== act.categoria) s.racha = { categoria: act.categoria, desde: t, avisada: false }
         if (snap.pomodoro) {
           // ya avisó arriba
-        } else if (!s.racha.avisada && t - s.racha.desde >= times.distraccion * factor(memory, 'distraccion')) {
+        } else if (!s.racha.avisada && t - s.racha.desde >= times.distraccion * factor(memory, 'distraccion') && on('distraccion') && (quiet || spaced())) {
           s.racha.avisada = true
           say({
             kind: 'distraccion',
@@ -199,7 +215,7 @@ export function createInitiative(times = TIMES, rng = Math.random) {
       const h = now.getHours() + now.getMinutes() / 60
       if (act && LEISURE.has(act.categoria)) s.ocioDesde ??= t
       else if (act) s.ocioDesde = null
-      if (s.ocioDesde && t - s.ocioDesde >= times.ocioAntesDeEntrega && h >= 18 && h < 23.5 && !quiet && !memory.doneToday('entrega-manana', now)) {
+      if (s.ocioDesde && t - s.ocioDesde >= times.ocioAntesDeEntrega && h >= 18 && h < 23.5 && !quiet && on('entrega') && spaced() && !memory.doneToday('entrega-manana', now)) {
         const ev = tomorrowDeliveries(memory, now)[0]
         if (ev) {
           memory.markDone('entrega-manana', now)
@@ -213,7 +229,7 @@ export function createInitiative(times = TIMES, rng = Math.random) {
       }
 
       // Muy tarde
-      if (h >= 0.5 && h < 5 && !memory.doneToday('tarde', now) && !quiet) {
+      if (h >= 0.5 && h < 5 && !memory.doneToday('tarde', now) && !quiet && on('tarde') && spaced()) {
         memory.markDone('tarde', now)
         say({ kind: 'tarde', text: 'Ya es re tarde… ¿y si seguimos mañana? Descansar también suma.', face: 'sad' })
       }
@@ -238,21 +254,24 @@ export function createInitiative(times = TIMES, rng = Math.random) {
       s.offlineDesde ??= t
       if (!s.offlineAvisado && t - s.offlineDesde >= times.sinInternet) {
         s.offlineAvisado = true
-        say({ kind: 'internet', text: 'Se cortó internet. Te aviso cuando vuelva.', face: 'sad' })
+        // Si no lo dijo (estabas en una reunión o lo apagaste), tampoco va a decir que volvió
+        s.offlineDicho = !quiet && on('internet')
+        if (s.offlineDicho) say({ kind: 'internet', text: 'Se cortó internet. Te aviso cuando vuelva.', face: 'sad' })
       }
     } else if (snap.online) {
-      if (s.offlineAvisado) say({ kind: 'internet', text: '¡Volvió internet!', face: 'happy' })
+      if (s.offlineAvisado && s.offlineDicho && on('internet')) say({ kind: 'internet', text: '¡Volvió internet!', face: 'happy' })
       s.offlineDesde = null
       s.offlineAvisado = false
+      s.offlineDicho = false
     }
 
     // Preguntas y charla: solo si estás, sin molestar y si no dijo otra cosa recién
-    if (!away && !quiet && !notices.length) {
-      const evento = memory.followUpsDue(now)[0]
+    if (!away && !quiet && !notices.length && spaced()) {
+      const evento = on('seguimiento') ? memory.followUpsDue(now)[0] : null
       if (evento) {
         memory.markFollowUp(evento.id)
         const dia = dayKey(new Date(evento.cuando)) === dayKey(now) ? 'Hoy' : 'Ayer'
-        notices.push({
+        push({
           kind: 'seguimiento',
           text: `${dia} tenías ${evento.texto}. ¿Cómo te fue?`,
           face: 'happy',
@@ -264,7 +283,7 @@ export function createInitiative(times = TIMES, rng = Math.random) {
         const todo = memory.oldTodo(now)
         memory.markDone('repaso-pendiente', now)
         memory.touchTodo(todo.id, now)
-        notices.push({
+        push({
           kind: 'pendiente_viejo',
           text: `Tenés anotado «${todo.texto}» desde ${ageText(todo.creado, now)}. ¿Sigue pendiente?`,
           face: 'idle',
@@ -274,7 +293,7 @@ export function createInitiative(times = TIMES, rng = Math.random) {
       } else if (wantsWater(now, snap, memory)) {
         s.ultimoAvisoAgua = t
         const vasos = memory.getHealth(now).agua
-        notices.push({
+        push({
           kind: 'agua',
           text: `¿Tomaste agua? ${vasos ? `Hoy van ${vasos} ${vasos === 1 ? 'vaso' : 'vasos'}.` : 'Hoy todavía no anotaste ningún vaso.'}`,
           face: 'happy',
@@ -283,7 +302,7 @@ export function createInitiative(times = TIMES, rng = Math.random) {
       } else if (wantsNews(now, snap, memory)) {
         s.ultimaNoticia = t
         memory.markDone(`noticias-${newsToday(now, snap, memory) + 1}`, now)
-        notices.push({ kind: 'noticias' })
+        push({ kind: 'noticias' })
       } else if (wantsToChat(now, snap, memory)) {
         const hoy = dayKey(now)
         if (s.charlas.dia !== hoy) s.charlas = { dia: hoy, n: 0 }
@@ -291,7 +310,7 @@ export function createInitiative(times = TIMES, rng = Math.random) {
         s.ultimaCharla = t
         const { tipo, ...notice } = smallTalk(snap, memory, now, rng, s.ultimoTipo)
         s.ultimoTipo = tipo
-        notices.push({ kind: 'charla', ...notice })
+        push({ kind: 'charla', ...notice })
       }
     }
 
@@ -300,7 +319,7 @@ export function createInitiative(times = TIMES, rng = Math.random) {
 
   // ¿Hace mucho que no tomás agua? De día, si estás en la compu hace un rato
   function wantsWater(now, snap, memory) {
-    if (snap.salud === false) return false
+    if (snap.salud === false || !topicOn(snap.avisos ?? DEFAULT_PREFS, 'agua')) return false
     const t = now.getTime()
     const h = now.getHours()
     if (h < 9 || h >= 22 || snap.pomodoro) return false
@@ -311,7 +330,7 @@ export function createInitiative(times = TIMES, rng = Math.random) {
 
   // ¿Pregunto por un pendiente viejo? De día, sin cortarte la concentración, una vez por día
   function wantsTodoReview(now, snap, memory) {
-    if (!memory.oldTodo || memory.doneToday('repaso-pendiente', now)) return false
+    if (!memory.oldTodo || memory.doneToday('repaso-pendiente', now) || !topicOn(snap.avisos ?? DEFAULT_PREFS, 'pendiente_viejo')) return false
     const h = now.getHours()
     if (h < 10 || h >= 21 || snap.pomodoro || FOCUSED.has(snap.actividad?.categoria)) return false
     if (!s.activoDesde || now.getTime() - s.activoDesde < times.charlaTrasVolver) return false
@@ -328,7 +347,7 @@ export function createInitiative(times = TIMES, rng = Math.random) {
   // ¿Le cuento una noticia? Si las querés, de día, sin cortarte la concentración y bien espaciadas
   function wantsNews(now, snap, memory) {
     const perDay = NEWS_PER_DAY[snap.noticias] ?? 0
-    if (!perDay) return false
+    if (!perDay || (snap.avisos ?? DEFAULT_PREFS).nivel === 'poco') return false
     const t = now.getTime()
     const h = now.getHours()
     if (h < 9 || h >= 22 || snap.pomodoro || snap.online === false) return false
@@ -338,16 +357,20 @@ export function createInitiative(times = TIMES, rng = Math.random) {
     return t - s.ultimaNoticia >= ((13 * 60 * MIN) / perDay) * factor(memory, 'noticias')
   }
 
-  // ¿Tiene sentido hablar de algo ahora? Pocas veces por día, de día y sin cortarte la concentración.
+  // ¿Tiene sentido hablar de algo ahora? Pocas veces por día (según cuánto querés que hable),
+  // de día y sin cortarte la concentración.
   function wantsToChat(now, snap, memory) {
+    const prefs = snap.avisos ?? DEFAULT_PREFS
+    const level = LEVEL_PARAMS[prefs.nivel] ?? LEVEL_PARAMS.normal
+    if (!topicOn(prefs, 'charla') || !level.charlasPorDia) return false
     const t = now.getTime()
     const h = now.getHours()
     if (h < 10 || h >= 22 || snap.pomodoro) return false
     if (FOCUSED.has(snap.actividad?.categoria)) return false
-    if (s.charlas.dia === dayKey(now) && s.charlas.n >= CHARLAS_POR_DIA) return false
+    if (s.charlas.dia === dayKey(now) && s.charlas.n >= level.charlasPorDia) return false
     if (!s.activoDesde || t - s.activoDesde < times.charlaTrasVolver) return false
     const lastTalk = Math.max(s.inicio, s.ultimaCharla, memory.getMood().ultimoContacto ?? 0)
-    return t - lastTalk >= times.charla * factor(memory, 'charla')
+    return t - lastTalk >= times.charla * level.charla * factor(memory, 'charla')
   }
 
   return { tick, state: s }

@@ -1,4 +1,5 @@
 import { describeWhen, startOfDay, addDays } from '../dates.js'
+import { noticePrefs } from '../notices.js'
 import { similarity, isTimeBound, ageDays, ageText } from '../memory.js'
 import { summarizeUsage, durationText, CATEGORY_NAMES } from '../usage.js'
 import { whenText } from '../journal.js'
@@ -299,11 +300,42 @@ export const contextActions = [
     name: 'no_molestar',
     description: 'Pixie no habla ni avisa por un rato',
     run: ({ minutos = 60 }, ctx) => {
-      ctx.setQuiet(minutos)
+      if (minutos === 'manana') {
+        ctx.setQuiet('manana')
+        return { text: 'Listo, no te molesto hasta mañana a las 8. Los recordatorios de la agenda te los aviso igual, sin hablar.', face: 'wink' }
+      }
+      const m = Math.max(1, Math.min(24 * 60, Math.round(Number(minutos) || 60)))
+      ctx.setQuiet(m)
       return {
-        text: `Listo, no te molesto por ${durationText(minutos * 60)}. Los recordatorios de la agenda te los aviso igual, sin hablar.`,
+        text: `Listo, no te molesto por ${durationText(m * 60)}. Los recordatorios de la agenda te los aviso igual, sin hablar.`,
         face: 'wink'
       }
+    }
+  },
+  {
+    name: 'cuanto_hablo',
+    description: 'Pixie habla menos (o más) por su cuenta',
+    run: ({ cambio = 'menos' }, ctx) => {
+      const order = ['poco', 'normal', 'mucho']
+      const now = noticePrefs(ctx.getConfig()).nivel
+      const next = order[Math.max(0, Math.min(2, order.indexOf(now) + (cambio === 'mas' ? 1 : -1)))]
+      if (next === now) {
+        return cambio === 'mas'
+          ? { text: 'Ya estoy charlando lo más seguido que puedo. Más que esto te voy a cansar.', face: 'laugh' }
+          : {
+              text: 'Ya hablo lo mínimo: solo tu agenda, tus timers y la batería. Si querés silencio total por un rato, decime «no me molestes por una hora».',
+              face: 'idle',
+              suggestions: ['no me molestes por una hora']
+            }
+      }
+      ctx.saveConfig({ hablaPorSuCuenta: next })
+      ctx.onTalkPrefs?.()
+      const TEXT = {
+        poco: 'Listo, hablo menos: de ahora en más solo te digo lo importante (tu agenda, tus timers y la batería). En Ajustes → Cuándo te hablo elegís de qué sí querés que te hable.',
+        normal: cambio === 'mas' ? '¡Dale! Vuelvo a charlar de vez en cuando.' : 'Dale, bajo un cambio: charlo menos seguido.',
+        mucho: '¡Buenísimo! Voy a charlar más seguido.'
+      }
+      return { text: TEXT[next], face: cambio === 'mas' ? 'happy' : 'wink' }
     }
   },
   {

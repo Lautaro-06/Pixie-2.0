@@ -9,6 +9,7 @@ import { findCalendarUrl } from './calendars.js'
 import { buildPlan, blockTips, advicePrompt, pomodoroView, clampMinutes, METHODS, TASK_TYPES } from './study.js'
 import { DEFAULT_GOAL } from './study-log.js'
 import { cleanPhone, findWhatsappKey, activationLink, WHEN, CALLMEBOT_PAGE } from './phone.js'
+import { LEVELS, VOICE_MODES, NOTICE_TOPICS, noticePrefs, setTopic, quietText } from './notices.js'
 
 export const STANDBY_MODES = ['cara', 'reloj', 'resumen']
 export const NEWS_SOURCES = ['infobae', 'tn']
@@ -61,6 +62,8 @@ export function createSettings({
   journal = null, // el diario de charlas (journal.js)
   openExternal = () => {},
   runPomodoro = null, // async (accion) → lo que dice Pixie (arrancar, pausar, seguir, saltar, terminar)
+  quiet = null, // { until(), set(eleccion) }: «no molestar»
+  onTalkPrefs = () => {}, // cambió la voz, los sonidos o cuánto habla: avisarle a la ventanita y al menú
   extension = () => ({ carpeta: null, version: null, conectada: false, vieja: false }),
   version = '0.0.0'
 }) {
@@ -84,6 +87,22 @@ export function createSettings({
     return studyLog ? studyLog.view(goal) : null
   }
 
+  // Ajustes → Cuándo te hablo
+  function noticesSnapshot(cfg) {
+    const prefs = noticePrefs(cfg)
+    const until = quiet?.until() ?? 0
+    return {
+      nivel: prefs.nivel,
+      voz: prefs.voz,
+      temas: NOTICE_TOPICS.map((t) => ({ ...t, activo: !prefs.apagados.has(t.id) })),
+      hablarEnVozAlta: cfg.hablarEnVozAlta !== false,
+      sonidos: cfg.sonidos !== false,
+      silencioHasta: until || null,
+      silencio: until ? quietText(until) : null,
+      noticias: NEWS_ALERTS.includes(cfg.noticiasAvisos) ? cfg.noticiasAvisos : 'aveces'
+    }
+  }
+
   function snapshot() {
     const cfg = getConfig()
     const p = pickProvider(cfg)
@@ -100,6 +119,7 @@ export function createSettings({
         esquivarMouse: cfg.esquivarMouse !== false
       },
       apariencia: { pantallaReposo: STANDBY_MODES.includes(cfg.pantallaReposo) ? cfg.pantallaReposo : 'cara' },
+      avisos: noticesSnapshot(cfg),
       ia: {
         activa: cfg.ia !== false,
         estado: describeAI(cfg).text,
@@ -147,6 +167,24 @@ export function createSettings({
     if ('recordatoriosSalud' in patch) saveConfig({ recordatoriosSalud: Boolean(patch.recordatoriosSalud) })
     if ('avisosAlCelular' in patch) saveConfig({ avisosAlCelular: Boolean(patch.avisosAlCelular) })
     if ('esquivarMouse' in patch) saveConfig({ esquivarMouse: Boolean(patch.esquivarMouse) })
+    // Ajustes → Cuándo te hablo
+    let talk = false
+    if (LEVELS.includes(patch.hablaPorSuCuenta)) {
+      saveConfig({ hablaPorSuCuenta: patch.hablaPorSuCuenta })
+      talk = true
+    }
+    if (VOICE_MODES.includes(patch.vozEnAvisos)) saveConfig({ vozEnAvisos: patch.vozEnAvisos })
+    if (patch.avisoTema && NOTICE_TOPICS.some((t) => t.id === patch.avisoTema.id)) saveConfig(setTopic(getConfig(), patch.avisoTema.id, Boolean(patch.avisoTema.activo)))
+    if (typeof patch.hablarEnVozAlta === 'boolean') {
+      saveConfig({ hablarEnVozAlta: patch.hablarEnVozAlta })
+      talk = true
+    }
+    if (typeof patch.sonidos === 'boolean') {
+      saveConfig({ sonidos: patch.sonidos })
+      talk = true
+    }
+    if ('silencio' in patch && quiet) quiet.set(patch.silencio === 'manana' ? 'manana' : Math.max(0, Math.min(24 * 60, Number(patch.silencio) || 0)))
+    if (talk) onTalkPrefs()
     if (STANDBY_MODES.includes(patch.pantallaReposo)) {
       saveConfig({ pantallaReposo: patch.pantallaReposo })
       onStandby(patch.pantallaReposo)

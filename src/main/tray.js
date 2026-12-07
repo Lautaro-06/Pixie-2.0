@@ -2,6 +2,7 @@ import { Tray, Menu, nativeImage, app, shell } from 'electron'
 import trayIcon from '../../resources/tray.png?asset'
 import { getWindow } from './window.js'
 import { configPath } from './config.js'
+import { quietText } from './notices.js'
 
 let tray = null
 
@@ -9,6 +10,19 @@ const STANDBY = [
   ['cara', 'Mi carita'],
   ['reloj', 'La hora'],
   ['resumen', 'Carita, hora y clima']
+]
+
+const QUIET = [
+  [30, '30 minutos'],
+  [60, '1 hora'],
+  [180, '3 horas'],
+  ['manana', 'Hasta mañana a las 8']
+]
+
+const LEVELS = [
+  ['poco', 'Poco: solo lo importante'],
+  ['normal', 'Normal'],
+  ['mucho', 'Mucho: charlo más seguido']
 ]
 
 // El mismo menú sale del ícono al lado del reloj y de la ventanita de Pixie (botón ⋯ o clic derecho en la cara).
@@ -25,6 +39,8 @@ export function createMenus({
   hasAI,
   openHistory,
   pomodoro = null, // { status, run(accion) }: los botones del Pomodoro mientras anda
+  quiet = null, // { until(), set(eleccion) }: «no molestar»
+  talk = null, // { get() → { nivel, voz, sonidos }, set(patch) }: cuánto habla por su cuenta, la voz y los sonidos
   quit
 }) {
   // En la app instalada, los íconos quedan fuera del paquete (app.asar.unpacked).
@@ -58,6 +74,36 @@ export function createMenus({
     ]
   }
 
+  // «No molestar»: hasta cuándo, o volver a hablar
+  const quietItem = () => {
+    if (!quiet) return null
+    const until = quiet.until()
+    if (until) {
+      return {
+        label: `No molestar (${quietText(until)})`,
+        submenu: [{ label: 'Volver a hablar', click: () => quiet.set(0) }]
+      }
+    }
+    return { label: 'No molestar', submenu: QUIET.map(([value, label]) => ({ label, click: () => quiet.set(value) })) }
+  }
+
+  // Cuánto habla por su cuenta, y si lo dice en voz alta y con sonidos
+  const talkItem = () => {
+    if (!talk) return null
+    const t = talk.get()
+    return {
+      label: 'Cuánto hablo por mi cuenta',
+      submenu: [
+        ...LEVELS.map(([id, label]) => ({ label, type: 'radio', checked: t.nivel === id, click: () => talk.set({ hablaPorSuCuenta: id }) })),
+        { type: 'separator' },
+        { label: 'Hablar en voz alta', type: 'checkbox', checked: t.voz, click: (item) => talk.set({ hablarEnVozAlta: item.checked }) },
+        { label: 'Sonidos', type: 'checkbox', checked: t.sonidos, click: (item) => talk.set({ sonidos: item.checked }) },
+        { type: 'separator' },
+        { label: 'Elegir de qué te hablo…', click: () => openSettings?.('ajustes/avisos') }
+      ]
+    }
+  }
+
   const template = (where) => {
     const win = getWindow()
     const standby = getConfig?.().pantallaReposo ?? 'cara'
@@ -67,6 +113,9 @@ export function createMenus({
       where === 'tray'
         ? { label: 'Mostrar u ocultar', click: () => (win?.isVisible() ? win.hide() : win?.showInactive()) }
         : { label: 'Esconderme un rato', click: () => win?.hide() },
+      quietItem(),
+      talkItem(),
+      { type: 'separator' },
       { label: 'Ajustes…', click: () => openSettings?.('ajustes') },
       { label: 'Mi estudio (seguimiento y temario)…', click: () => openSettings?.('ajustes/estudio') },
       {

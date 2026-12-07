@@ -17,6 +17,7 @@ import { studyWindow } from './scenes.js'
 import { loadConfig, getConfig, saveConfig, logAction, watchConfig, setCipher } from './config.js'
 import { createPixieWindow, getWindow, getMode, setMode, showAndFocus, sendEvent } from './window.js'
 import { createMenus } from './tray.js'
+import { noticePrefs } from './notices.js'
 import { createMind } from './mind.js'
 import { createAI, aiErrorText, voiceErrorText, describeAI } from './ai.js'
 import { createBrowserBridge } from './browser.js'
@@ -119,6 +120,11 @@ const ctx = {
   emit: sendEvent,
   // Un aviso más tarde (por ejemplo, cuando termina de leer Classroom)
   say: (notice) => mind?.say(notice),
+  // Cambió cuánto habla, la voz o los sonidos: la ventanita y el menú se enteran
+  onTalkPrefs: () => {
+    sendEvent({ type: 'ajustes', ...widgetPrefs() })
+    trayMenu?.refresh()
+  },
   reportError: (source, err) => diagnostics.record(source, err),
   // Copia el informe de diagnóstico y devuelve cuántos errores tiene
   copyDiagnostics: () => {
@@ -237,6 +243,11 @@ async function refreshWeather() {
   } catch (err) {
     logAction(`clima del resumen: ${err.message}`)
   }
+}
+
+// La voz y los sonidos de la ventanita (se eligen ahí, en su menú o en Ajustes → Cuándo te hablo)
+function widgetPrefs(cfg = getConfig()) {
+  return { voz: cfg.hablarEnVozAlta !== false, sonidos: cfg.sonidos !== false }
 }
 
 function syncStandby(mode = getConfig().pantallaReposo ?? 'cara') {
@@ -368,7 +379,7 @@ function restoreState() {
   logAction(`volví: ${state.reason} (${parts.length ? parts.join(' ') : 'nada pendiente'})`)
   if (!parts.length) return
   const intro = state.reason === 'actualizacion' ? 'Ya volví de actualizarme.' : 'Ya volví.'
-  setTimeout(() => mind?.say({ kind: 'volvio', text: `${intro} ${parts.join(' ')}`, face: 'happy' }), state.reason === 'actualizacion' ? 16000 : 4000)
+  setTimeout(() => mind?.say({ kind: 'reinicio', text: `${intro} ${parts.join(' ')}`, face: 'happy' }), state.reason === 'actualizacion' ? 16000 : 4000)
 }
 
 // La primera vez que arranca con una versión nueva, cuenta qué hay de nuevo y qué mejoró
@@ -656,6 +667,7 @@ function moodKind(intents) {
   if (temas.includes('carino')) return 'carino'
   if (temas.includes('gracias') || temas.includes('guardar_nombre')) return 'gracias'
   if (temas.includes('chiste')) return 'chiste'
+  if (temas.includes('ahora_no')) return 'ahora_no'
   return 'mensaje'
 }
 
@@ -769,7 +781,10 @@ if (!app.requestSingleInstanceLock()) {
       pomodoro: pomodoroForWindow(),
       timers: timersState(),
       pantallaReposo: getConfig().pantallaReposo ?? 'cara',
-      clima: weatherNow ? { temp: weatherNow.temp, icon: weatherNow.icon } : null
+      clima: weatherNow ? { temp: weatherNow.temp, icon: weatherNow.icon } : null,
+      // Si nunca se eligió acá, la ventanita usa lo que tenía guardado (y lo pasa a config.json)
+      preferencias: { ...widgetPrefs(), elegidas: 'hablarEnVozAlta' in getConfig() || 'sonidos' in getConfig() },
+      silencioHasta: mind?.quietUntil() || null
     }))
     ipcMain.on('pixie:mode', (_e, mode) => setMode(mode))
     // Errores de la ventana (la cara y la barra)
@@ -785,6 +800,26 @@ if (!app.requestSingleInstanceLock()) {
       if (fromPixie(e) && win && !win.isVisible()) win.showInactive()
     })
     ipcMain.on('pixie:wake-log', (e, line) => fromPixie(e) && logAction(`palabra mágica: ${String(line).slice(0, 200)}`))
+    // El globito: lo cerraste o pediste que no diga más ese tema
+    ipcMain.handle('pixie:notice-feedback', (e, req) => {
+      if (!fromPixie(e) || !req || typeof req.kind !== 'string') return null
+      // (Ajustes se entera sola: relee cada 3 segundos)
+      return mind?.noticeFeedback({ kind: req.kind.slice(0, 40), accion: req.accion === 'apagar' ? 'apagar' : 'cerrar' }) ?? null
+    })
+    // Voz y sonidos desde la ventanita (o «No molestar» desde su botón)
+    ipcMain.handle('pixie:prefs', (e, patch) => {
+      if (!fromPixie(e) || !patch || typeof patch !== 'object') return null
+      if (typeof patch.voz === 'boolean' || typeof patch.sonidos === 'boolean') {
+        saveConfig({
+          ...(typeof patch.voz === 'boolean' ? { hablarEnVozAlta: patch.voz } : {}),
+          ...(typeof patch.sonidos === 'boolean' ? { sonidos: patch.sonidos } : {})
+        })
+        sendEvent({ type: 'ajustes', ...widgetPrefs() })
+        trayMenu?.refresh()
+      }
+      if ('silencio' in patch) mind?.setQuiet(patch.silencio === 'manana' ? 'manana' : Number(patch.silencio) || 0)
+      return { ...widgetPrefs(), silencioHasta: mind?.quietUntil() || null }
+    })
     ipcMain.on('pixie:wake-learn', (e, frames) => {
       if (fromPixie(e) && wake?.learn(frames)) logAction(`palabra mágica: aprendí cómo me llamaste (van ${wake.learnedCount()})`)
     })
@@ -804,7 +839,9 @@ if (!app.requestSingleInstanceLock()) {
       showWindow: () => {
         const win = getWindow()
         if (win && !win.isVisible()) win.showInactive()
-      }
+      },
+      // «No molestar» cambió: el menú muestra hasta cuándo
+      onQuiet: () => trayMenu?.refresh()
     })
     browser = createBrowserBridge({
       log: logAction,
@@ -1049,6 +1086,12 @@ if (!app.requestSingleInstanceLock()) {
       journal,
       openExternal: (url) => shell.openExternal(url),
       runPomodoro: runPomodoroButton,
+      // «No molestar» y la voz y los sonidos de la ventanita (también se cambian desde su menú)
+      quiet: { until: () => mind.quietUntil(), set: (choice) => mind.setQuiet(choice) },
+      onTalkPrefs: () => {
+        sendEvent({ type: 'ajustes', ...widgetPrefs() })
+        trayMenu?.refresh()
+      },
       extension: () => ({
         carpeta: extensionFiles?.carpeta ?? null,
         version: extensionFiles?.version ?? null,
@@ -1172,6 +1215,11 @@ if (!app.requestSingleInstanceLock()) {
       hasAI: () => Boolean(ai?.enabled()),
       openHistory,
       pomodoro: { status: () => pomodoro?.status(), run: (accion) => runPomodoroButton(accion) },
+      quiet: { until: () => mind.quietUntil(), set: (choice) => mind.setQuiet(choice) },
+      talk: {
+        get: () => ({ nivel: noticePrefs(getConfig()).nivel, ...widgetPrefs() }),
+        set: (patch) => settings.apply(patch)
+      },
       quit: quitPixie
     })
     mind.start()

@@ -13,12 +13,13 @@ import { runAction } from './actions/index.js'
 import { isWindows } from './windows.js'
 import { howItWent } from './brain.js'
 import { combineScene } from './scenes.js'
+import { noticePrefs, speaksNotice, canMute, setTopic, topicPhrase, quietUntilFor, quietText } from './notices.js'
 
 // Avisos que se dicen menos si no les das bola
 const LEARNS = new Set(['charla', 'agua', 'pausa', 'noticias', 'distraccion'])
 // En un bloque de Pomodoro solo se dicen estos; el resto se guarda para el descanso
 // En un bloque de estudio solo se dice lo del Pomodoro, las distracciones y el «Ya volví» después de actualizarse
-const DURING_FOCUS = new Set(['pomodoro', 'distraccion', 'volvio'])
+const DURING_FOCUS = new Set(['pomodoro', 'distraccion', 'reinicio'])
 const fold = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¡!¿?.,]/g, ' ').trim()
 
 const TICK_MS = 5000
@@ -35,11 +36,12 @@ const AFTER_ANSWER = {
   }
 }
 
-export function createMind({ ctx, sendEvent, notify, log, showWindow }) {
+export function createMind({ ctx, sendEvent, notify, log, showWindow, onQuiet = () => {} }) {
   const memory = createMemory(join(app.getPath('userData'), 'memoria.json'))
   const awareness = createAwareness()
   const initiative = createInitiative()
-  let quietUntil = 0
+  // «No molestar» queda guardado: si reiniciás la compu en el medio, sigue callada hasta la hora que elegiste
+  let quietUntil = Number(ctx.getConfig().silencioHasta) > Date.now() ? Number(ctx.getConfig().silencioHasta) : 0
   let lastFeeling = null
   let question = null // la última pregunta que hizo por su cuenta, esperando respuesta
   const timers = []
@@ -91,6 +93,7 @@ export function createMind({ ctx, sendEvent, notify, log, showWindow }) {
       if (!n.text) return // sin internet o sin nada nuevo: no dice nada
     }
     const quiet = isQuiet()
+    const prefs = noticePrefs(ctx.getConfig())
     if (n.urgent) {
       notify('Pixie', n.text)
       // Los recordatorios de la agenda también al WhatsApp (la batería baja, no)
@@ -99,7 +102,8 @@ export function createMind({ ctx, sendEvent, notify, log, showWindow }) {
     }
     if (n.pregunta) question = { ...n.pregunta, hasta: Date.now() + QUESTION_MS }
     if (LEARNS.has(n.kind)) memory.noticeSent(n.kind)
-    sendEvent({ type: 'notice', text: n.text, face: n.face, voice: !quiet, suggestions: n.suggestions })
+    // kind y apagable: para que el globito ofrezca «No me digas más esto»
+    sendEvent({ type: 'notice', kind: n.kind, apagable: canMute(n.kind), text: n.text, face: n.face, voice: !quiet && speaksNotice(prefs, n.kind), suggestions: n.suggestions })
     ctx.ai?.note(`Pixie le dijo por su cuenta: «${n.text}».`)
     log(`aviso (${n.kind}): ${n.text}`)
   }
@@ -115,6 +119,8 @@ export function createMind({ ctx, sendEvent, notify, log, showWindow }) {
       {
         ...snap,
         silencioHasta: quietUntil,
+        // Cuánto habla por su cuenta y de qué (Ajustes → Cuándo te hablo)
+        avisos: noticePrefs(ctx.getConfig()),
         pomodoro: isPomodoroRunning(),
         pomodoroAvisos: ctx.getConfig().pomodoroDistracciones !== false,
         // En un bloque: lo que tenés adelante según Pixie (la música no distrae; un video de una clase, tampoco)
@@ -165,8 +171,29 @@ export function createMind({ ctx, sendEvent, notify, log, showWindow }) {
     // Lo que Pixie ve ahora (solo en Windows)
     snapshot: () => (isWindows ? awareness.snapshot() : null),
     lastWindow: () => (isWindows ? awareness.lastWindow() : null),
+    // minutes: los minutos, o 'manana' (hasta las 8 de la mañana que viene); 0 lo saca
     setQuiet(minutes) {
-      quietUntil = minutes > 0 ? Date.now() + minutes * 60000 : 0
+      quietUntil = quietUntilFor(minutes)
+      ctx.saveConfig?.({ silencioHasta: quietUntil || undefined })
+      sendEvent({ type: 'silencio', hasta: quietUntil || null })
+      onQuiet(quietUntil)
+      log(quietUntil ? `no molestar ${quietText(quietUntil)}` : 'no molestar: apagado')
+      return quietUntil
+    },
+    quietUntil: () => (quietUntil > Date.now() ? quietUntil : 0),
+    // Lo que hiciste con un aviso: lo cerraste (le baja las ganas de repetirlo) o pediste que no lo diga más
+    noticeFeedback({ kind, accion } = {}) {
+      if (accion === 'cerrar') {
+        memory.noticeDismissed(kind)
+        return null
+      }
+      if (accion === 'apagar' && canMute(kind)) {
+        ctx.saveConfig?.(setTopic(ctx.getConfig(), kind, false))
+        memory.noticeDismissed(kind)
+        log(`aviso apagado desde el globito: ${kind}`)
+        return { text: `Listo, no te hablo más de ${topicPhrase(kind)}. Si lo querés de vuelta, está en Ajustes → Cuándo te hablo.`, face: 'wink' }
+      }
+      return null
     },
     feeling: () => feeling(memory.getMood(), new Date()),
     scene: () => scene,
@@ -241,7 +268,9 @@ export function createMind({ ctx, sendEvent, notify, log, showWindow }) {
     },
     // Cada vez que le hablás, su ánimo cambia (y si fue después de un aviso, ese aviso sirvió)
     interacted(kind) {
-      memory.noticeAnswered()
+      // «Ahora no» después de un aviso no cuenta como que te sirvió: al revés
+      if (kind === 'ahora_no') memory.noticeDismissed()
+      else memory.noticeAnswered()
       memory.setMood(afterInteraction(memory.getMood(), kind))
       shareFeeling()
     }

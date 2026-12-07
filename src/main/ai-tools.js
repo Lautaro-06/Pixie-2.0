@@ -96,6 +96,11 @@ export const AI_TOOLS = [
     description: 'Pixie deja de hablar y de dar avisos por un rato.',
     input_schema: obj({ minutos: int('Minutos', 1, 480) }, ['minutos'])
   },
+  {
+    name: 'cuanto_hablo',
+    description: 'Cambia cuánto habla Pixie por su cuenta (chistes, pausas, agua, charlas). Usala si dicen que habla mucho, que molesta, o que querés que charle más.',
+    input_schema: obj({ cambio: oneOf(['menos', 'mas']) }, ['cambio'])
+  },
   { name: 'jugar', description: 'Empieza un partido de Pong contra Pixie (su cara se vuelve el juego).', input_schema: obj() },
   {
     name: 'reproducir',

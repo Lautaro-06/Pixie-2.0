@@ -14,6 +14,10 @@ contextBridge.exposeInMainWorld('pixie', {
   gameResult: (result) => ipcRenderer.send('pixie:game-result', result),
   // Tocar el temporizador de la pantallita: pausa o sigue el Pomodoro (o el timer)
   timerToggle: () => ipcRenderer.invoke('pixie:timer-toggle'),
+  // El globito: { kind, accion: 'cerrar' | 'apagar' } → lo que contesta Pixie (o null)
+  noticeFeedback: (req) => ipcRenderer.invoke('pixie:notice-feedback', { kind: String(req?.kind ?? ''), accion: String(req?.accion ?? '') }),
+  // Voz, sonidos y «no molestar» desde la ventanita: { voz?, sonidos?, silencio? }
+  prefs: (patch) => ipcRenderer.invoke('pixie:prefs', patch),
   voice: (request) => ipcRenderer.invoke('pixie:voice', request),
   voiceStop: (id) => ipcRenderer.send('pixie:voice-stop', id),
   speaking: (on) => ipcRenderer.send('pixie:speaking', Boolean(on)),
