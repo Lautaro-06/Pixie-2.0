@@ -52,7 +52,7 @@ Pixie suma tu calendario y tus tareas de Classroom a su agenda: «¿qué tengo h
 
 **Google Calendar.** En **Ajustes → Agenda** (o pedile «conectá mi Google Calendar») copiás la **dirección secreta en formato iCal** de tu calendario y Pixie la encuentra sola. Si no sabés dónde está, **«No sé dónde está»** te guía paso a paso (y te lo lee en voz alta). Es gratis y no pide iniciar sesión. La dirección secreta deja ver tu calendario a quien la tenga: Pixie la guarda **cifrada solo en esta compu** (`calendarios.json`, no va al respaldo) y se fija si hay cambios cada 15 minutos. Google solo la da para los calendarios que son tuyos, y algunos colegios la desactivan.
 
-**Classroom.** Las materias de Classroom son calendarios del profe y Google no da su dirección secreta. Por eso Pixie las lee con su **extensión de Chrome** (ver [Pixie para Chrome](#pixie-para-chrome-youtube-gmail-y-classroom)): cada 2 horas, si Chrome está abierto, abre tus **Pendientes** en una pestaña de fondo, los lee y la cierra. Usa la sesión que ya tenés en Chrome, así que anda también con cuentas del colegio: prueba tus cuentas de Google (hasta 4) y se queda con la que tiene tareas. Cuando le preguntás, contesta al instante con lo último que leyó y lo vuelve a leer de fondo. Las tareas con fecha van a la agenda como entregas, con sus avisos. Pedile «¿qué tengo en Classroom?» o tocá **Leer ahora** en Ajustes → Agenda. Lo último que leyó queda en `classroom.json`.
+**Classroom.** Las materias de Classroom son calendarios del profe y Google no da su dirección secreta. Por eso Pixie las lee con su **extensión de Chrome** (ver [Pixie para Chrome](#pixie-para-chrome-youtube-gmail-y-classroom)): cada 2 horas, si Chrome está abierto, abre tus **Pendientes** en una pestaña de fondo, los lee y la cierra. Usa la sesión que ya tenés en Chrome, así que anda también con cuentas del colegio: prueba tus cuentas de Google (hasta 4) y se queda con la que tiene tareas. Cuando le preguntás, contesta al instante con lo último que leyó y lo vuelve a leer de fondo. Las tareas con fecha van a la agenda como entregas, con sus avisos. Pedile «¿qué tengo en Classroom?» o tocá **Leer ahora** en Ajustes → Agenda y Gmail. Lo último que leyó queda en `classroom.json`.
 
 **Mails de Gmail.** Con la misma extensión, Pixie mira el **aviso de mails sin leer de Gmail** (el que usan los avisadores de mails): quién lo manda, el asunto y las primeras palabras. Usa la sesión que ya tenés en Chrome (hasta 3 cuentas), no abre tus mails ni los marca como leídos. Preguntale «¿tengo mails nuevos?» o «¿me llegó algún mail?». **Solo te avisa si se lo pedís**: «avisame de los mails» (cuando conectás la extensión te lo pregunta una vez). Con los avisos prendidos mira cada 3 minutos si Chrome está abierto y te dice «Te llegó un mail de la profe de Química: «TP 3»». «Leémelo» o «leeme el mail de la profe» lo abre en Chrome y te lo resume. «No me avises más de los mails de Netflix» lo silencia. Si llega un mail de Classroom con una tarea nueva, vuelve a leer tus Pendientes. Todo esto también está en **Ajustes → Agenda → Mails de Gmail**. En `mails.json` guarda solo cuáles ya te contó (no de quién ni qué dicen).
 
@@ -95,14 +95,15 @@ Si dejás el mouse quieto encima de Pixie (cuando está chiquita), se corre un p
 
 Clic derecho en la cara de Pixie → **Ajustes…** (o pedile «abrí tus ajustes»). Ahí está todo sin tocar `config.json`:
 
-- **Inicio:** de un vistazo, qué está listo y qué falta (la IA, «Pixie, ¿estás?», WhatsApp, la extensión de Chrome, tu estudio y la versión), con un botón para ir a configurarlo. También tiene ejemplos de cosas para pedirle.
+- **Inicio:** una tarjeta **Ahora** para cambiar cuánto habla por su cuenta y «no molestar» sin buscar, y de un vistazo qué está listo y qué es opcional (la IA, «Pixie, ¿estás?», la extensión de Chrome, WhatsApp, tu estudio y la versión); lo que anda mal dice **Revisar**. También tiene ejemplos de cosas para pedirle.
 - **Pixie**
-  - **Vos y Pixie:** tu nombre, tu ciudad, el atajo (apretás las teclas que quieras), arrancar con Windows, recordatorios de salud, si se corre cuando le dejás el mouse encima y qué muestra cuando no la usás: **su carita**, un **reloj** con la hora grande y la fecha, o un **resumen** con su carita en chiquito, la hora y el clima.
+  - **Vos y Pixie:** tu nombre, tu ciudad, el atajo (apretás las teclas que quieras), arrancar con Windows, si se corre cuando le dejás el mouse encima y qué muestra cuando no la usás: **su carita**, un **reloj** con la hora grande y la fecha, o un **resumen** con su carita en chiquito, la hora y el clima.
+  - **Cuándo te hablo:** «no molestar», cuánto habla por su cuenta, de qué temas y qué dice en voz alta (ver [Si habla mucho o muy poco](#si-habla-mucho-o-muy-poco)).
   - **Voz y escucha:** «Pixie, ¿estás?» (grabar tu voz, probarla, qué tan fácil se despierta) y cómo suena: natural (argentina, sin internet), la de Windows o Gemini.
   - **Inteligencia artificial:** poner la clave (con la guía paso a paso), probarla, cambiarla o borrarla.
   - **Memoria y privacidad:** cuántas charlas tiene anotadas, de qué hablaron los últimos días, lo que le contaste y los botones para borrar las charlas o todo (ver [Se acuerda de todo](#se-acuerda-de-todo-lo-que-hablaron)).
 - **Estudio:** **Pomodoro** y **Mi estudio** (ver arriba).
-- **Conexiones:** **WhatsApp** (ver [WhatsApp al celular](#whatsapp-al-celular)), **Agenda y Gmail**, **Noticias** y **Apps y mapas** (qué apps puede abrir y usar, y tu casa para los recorridos).
+- **Conexiones:** **Agenda y Gmail**, **Extensión de Chrome** (cómo está, los pasos para instalarla y qué ve), **WhatsApp** (ver [WhatsApp al celular](#whatsapp-al-celular)), **Noticias** y **Apps y mapas** (qué apps puede abrir y usar, y tu casa para los recorridos).
 - **Sistema:** **Actualizaciones y ayuda** (qué hay de nuevo, el informe de diagnóstico y la carpeta de Pixie).
 
 Pixie no usa emojis: ni en lo que dice, ni en sus avisos, ni en Ajustes (si la IA o un titular traen alguno, lo saca).
@@ -117,7 +118,7 @@ Pixie anota sus errores. Decile «copiame el informe» (o ícono → **Copiar in
 
 Si la cara se cuelga o se cierra de golpe, se vuelve a cargar sola.
 
-## Qué hace (versión 0.16)
+## Qué hace (versión 0.17)
 
 Le hablás como a una persona: entiende sinónimos, voseo, errores de tipeo en los nombres («abrí yutub») y varios pedidos juntos («abrí YouTube y subí el volumen»). Si no entiende, te propone opciones. **Con una clave de IA entiende cualquier cosa** y conversa de verdad (ver [Con IA](#con-ia-entiende-cualquier-cosa)).
 
@@ -148,7 +149,8 @@ Le hablás como a una persona: entiende sinónimos, voseo, errores de tipeo en l
 | «acordate que mi color favorito es el azul», «¿cuál es mi color favorito?», «¿qué sabés de mí?» | Recuerda lo que le contás |
 | «¿de qué hablamos ayer?», «¿qué te conté del viaje?», «olvidate de nuestras charlas» | Se acuerda de lo que hablaron (aunque se haya cerrado o actualizado) |
 | «¿qué estoy haciendo?», «¿cuánto usé la compu hoy?», «¿cuánto estuve en YouTube?» | Se da cuenta de lo que hacés |
-| «no me molestes por media hora», «ya podés hablar» | Modo no molestar |
+| «no me molestes por media hora», «no me molestes hasta mañana», «ya podés hablar» | Modo no molestar |
+| «hablás mucho», «hablame más» | Cuánto habla por su cuenta (ver [Si habla mucho o muy poco](#si-habla-mucho-o-muy-poco)) |
 | «juguemos», «jugamos al pong», «revancha» | Pong contra Pixie: su cara se vuelve el juego |
 | «dale like», «suscribime», «saltá el anuncio», «poné subtítulos», «adelantá 30 segundos», «velocidad 1,5», «siguiente video», «¿qué estoy viendo?» | YouTube en Chrome (con la extensión) |
 | «resumime este mail», «¿de qué trata esta página?» | Resume el mail abierto en Gmail o la página que estás viendo (con la extensión) |
@@ -195,8 +197,9 @@ Antes de actualizarse o cerrarse (y cada 20 segundos, por si se corta la luz) Pi
 - Si llevás 40 minutos en videos o redes, te pregunta si volvemos a lo tuyo. Si hay un Pomodoro andando, te lo dice enseguida.
 - Te saluda cuando volvés, avisa si se corta internet o queda poca batería, y a la madrugada te sugiere ir a dormir.
 - Después de algo que tenías agendado, te pregunta cómo te fue («Hoy tenías la prueba de historia. ¿Cómo te fue?») y se acuerda de lo que le contestes.
-- Si hace más de una hora y media que no charlan, te habla de algo: te invita a un Pong, te cuenta un chiste o un dato curioso, te recuerda un pendiente o te pregunta si tomaste agua. Como mucho 4 veces por día, entre las 10 y las 22, y nunca si estás estudiando, jugando o en un Pomodoro.
-- Cada dos horas sin anotar un vaso de agua te pregunta si tomaste (se apaga con `"recordatoriosSalud": false`).
+- Si hace más de una hora y media que no charlan, te habla de algo: te invita a un Pong, te cuenta un chiste o un dato curioso, te recuerda un pendiente o te pregunta si tomaste agua. Como mucho 3 veces por día, entre las 10 y las 22, y nunca si estás estudiando, jugando o en un Pomodoro.
+- Cada dos horas sin anotar un vaso de agua te pregunta si tomaste.
+- **No encadena avisos:** entre uno que da por su cuenta y el siguiente deja por lo menos 15 minutos (los recordatorios, los timers y el Pomodoro no esperan).
 - **Aprende qué avisos te sirven:** si no le das bola al agua, las pausas, las charlas, las noticias o el aviso de distracción, los dice menos seguido (el doble de espaciados, hasta 8 veces). Cuando le contestás uno, vuelve a lo normal.
 - **Entregas:** si a la noche estás jugando o mirando videos y al otro día tenés una entrega o una prueba (de tu agenda, Google Calendar o Classroom), te lo recuerda una vez y te ofrece un Pomodoro.
 - **Cuando volvés** te cuenta los mails que llegaron mientras no estabas (si pediste los avisos de mails) y lo próximo de tu agenda de hoy.
@@ -205,6 +208,15 @@ Antes de actualizarse o cerrarse (y cada 20 segundos, por si se corta la luz) Pi
 - Los recordatorios y los timers te llegan por WhatsApp apenas se cumplen (si lo activaste en Ajustes → WhatsApp): siempre, o solo cuando no estás frente a la compu, como elijas.
 
 Los avisos aparecen arriba de la cara sin sacarte el teclado de lo que estabas haciendo.
+
+### Si habla mucho o muy poco
+
+Todo lo que dice por su cuenta se elige en **Ajustes → Cuándo te hablo**, en su menú (clic derecho en la cara) o diciéndoselo:
+
+- **Cuánto habla:** **Poco** (solo lo importante: tu agenda, tus timers, el Pomodoro y la batería), **Normal** (saluda, propone pausas y saca charla hasta 3 veces por día) o **Mucho** (hasta 6 charlas por día y menos espera entre avisos). Por voz: «hablás mucho», «sos muy molesta», «hablame más».
+- **De qué te habla:** cada tema se prende o se apaga solo: el resumen del día, cuando volvés, «¿cómo te fue?», las entregas de mañana, los pendientes viejos, las pausas, el agua, el rato en videos o redes, irte a dormir, sacar charla e internet. Si un aviso no te interesa, **«No me digas más esto»** abajo del globito apaga ese tema.
+- **No molestar:** 30 minutos, 1 hora, 3 horas o hasta mañana a las 8, desde la barra de abajo, el menú o «no me molestes hasta mañana». Sigue aunque Pixie se reinicie y la barra muestra hasta qué hora. Los recordatorios y la batería muy baja avisan igual, sin voz.
+- **Qué dice en voz alta:** todos sus avisos, solo los importantes (tu agenda, los timers, el Pomodoro, la batería) o ninguno. La voz y los sonidos de la barra quedan guardados con los ajustes.
 
 **Tiene su propio ánimo.** Se pone contento cuando le hablás (más si le decís algo lindo), se aburre si lo ignorás mucho tiempo y tiene sueño de noche. La cara lo muestra: se menea cuando está contento, suspira cuando está aburrido y bosteza cuando está cansado.
 
@@ -322,7 +334,7 @@ Las acciones riesgosas (apagar, bloquear, cerrar apps) siempre te piden confirma
 
 Para que Pixie pueda darle like a un video, contarte tus mails nuevos, resumir un mail o leer tus Pendientes de Classroom, instalá su extensión. Viene adentro de Pixie: al arrancar, la copia a la carpeta `extension-chrome` de su carpeta de datos.
 
-1. En Pixie: **Ajustes → Agenda → Classroom → Cómo instalar la extensión → Abrir la carpeta** (es `%APPDATA%\Pixie\extension-chrome`).
+1. En Pixie: **Ajustes → Extensión de Chrome → Abrir la carpeta** (es `%APPDATA%\Pixie\extension-chrome`).
 2. En Chrome, abrí `chrome://extensions` (en Edge, `edge://extensions`).
 3. Activá el **Modo de desarrollador** (arriba a la derecha en Chrome, a la izquierda en Edge).
 4. Tocá **Cargar extensión sin empaquetar** (o «Cargar desempaquetada») y elegí la carpeta `extension-chrome`.

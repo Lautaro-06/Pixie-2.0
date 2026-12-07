@@ -6,6 +6,41 @@
 
 export const CHANGELOG = [
   {
+    version: '0.17.0',
+    nuevo: [
+      {
+        corto: 'elegís cuánto hablo por mi cuenta y de qué',
+        detalle:
+          'Elegís cuánto hablo por mi cuenta (poco, normal o mucho) y de qué temas, uno por uno: el resumen del día, las pausas, el agua, las charlas, internet y más. Está en Ajustes → Cuándo te hablo, en mi menú o diciéndome «hablás mucho» o «hablame más». Con «poco» solo te digo lo importante: tu agenda, tus timers, el Pomodoro y la batería.'
+      },
+      {
+        corto: '«no molestar» dura lo que elijas',
+        detalle:
+          '«No molestar» por 30 minutos, 1 hora, 3 horas o hasta mañana a las 8: desde la barra de abajo, mi menú, Ajustes o diciéndome «no me molestes hasta mañana». Sigue aunque me reinicie, y la barra muestra hasta qué hora. Los recordatorios de tu agenda te llegan igual, sin voz.'
+      },
+      {
+        corto: 'si un aviso no te interesa, tocás «No me digas más esto»',
+        detalle: 'Si un aviso mío no te interesa, tocás «No me digas más esto» abajo del globito y no te hablo más de ese tema. Lo volvés a prender en Ajustes → Cuándo te hablo.'
+      }
+    ],
+    mejoras: [
+      {
+        corto: 'no encadeno avisos uno atrás del otro',
+        detalle: 'Ya no encadeno avisos: entre uno que doy por mi cuenta y el siguiente dejo por lo menos 15 minutos, y saco charla como mucho 3 veces por día. Si me decís «ahora no», lo tengo en cuenta y lo saco menos seguido.'
+      },
+      {
+        corto: 'elegís qué digo en voz alta',
+        detalle: 'Elegís si digo en voz alta todos mis avisos, solo los importantes o ninguno. La voz y los sonidos de la barra quedan guardados con tus ajustes.'
+      },
+      {
+        corto: 'los Ajustes están más ordenados y tienen las letras y colores de Pixie',
+        detalle:
+          'Los Ajustes están más ordenados: «Cuándo te hablo» y «Extensión de Chrome» tienen su propio lugar, y el Inicio te deja cambiar cuánto hablo y «no molestar» sin buscar. Además, la app usa las mismas letras y colores que la página de Pixie.'
+      },
+      { corto: 'solo te digo que volvió internet si te avisé que se cortó', detalle: '«¡Volvió internet!» solo te lo digo si antes te avisé que se había cortado.' }
+    ]
+  },
+  {
     version: '0.16.3',
     nuevo: [],
     mejoras: [
