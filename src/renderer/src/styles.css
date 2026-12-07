@@ -4,13 +4,16 @@
   --pixel: #9cd3ff;
   --bezel: #141922;
   --panel: rgba(13, 17, 24, 0.95);
-  --line: rgba(156, 211, 255, 0.18);
+  --line: rgba(156, 211, 255, 0.2);
   --text: #e6edf7;
-  --muted: #93a0b4;
+  --muted: #a3afc2;
   --accent: #9cd3ff;
   --accent-ink: #06121f;
   --field: #0a0e14;
   --quiet: #b4bcff; /* «no molestar»: la luna, en pervinca (el otro azul de la marca) para no confundirse con lo prendido */
+  /* Las dos voces de la marca: píxel para nombrar y actuar, Atkinson para todo lo que se lee */
+  --font-pixel: 'Pixelify Sans Variable', 'Segoe UI', sans-serif;
+  --font-text: 'Atkinson Hyperlegible Next Variable', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   color-scheme: dark;
 }
 
@@ -24,7 +27,7 @@ html, body, #root {
 }
 
 body {
-  font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--font-text);
   font-size: 14px;
   line-height: 1.45;
   color: var(--text);
@@ -232,6 +235,8 @@ button, input { font: inherit; color: inherit; }
   padding: 0 14px;
   background: var(--accent);
   color: var(--accent-ink);
+  font-family: var(--font-pixel);
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
 }

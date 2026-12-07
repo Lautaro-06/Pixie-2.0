@@ -1,13 +1,32 @@
 /* La ventana de Ajustes y la bienvenida: una ventana normal, opaca, con el mismo estilo oscuro que la cara. */
 body.ventana-ajustes {
-  --bg: #0a0f17;
-  --side: #0d131d;
-  --card: #111925;
-  --card-line: rgba(156, 211, 255, 0.12);
+  --bg: var(--screen);
+  --side: rgba(4, 6, 10, 0.55);
+  --card: rgba(156, 211, 255, 0.035);
+  --card-line: rgba(156, 211, 255, 0.13);
   --ok: #9be7b4;
   --error: #ffb4a8;
-  background: var(--bg);
+  --warn: #c4e5ff; /* «Revisar»: celeste destello, la marca no usa ámbar */
+  /* Negro OLED con la aurora de la página: cuatro focos de luz fría, fijos y muy tenues */
+  background:
+    radial-gradient(60% 50% at 12% 0%, rgba(74, 112, 196, 0.1), transparent 70%),
+    radial-gradient(45% 40% at 95% 8%, rgba(126, 140, 255, 0.11), transparent 70%),
+    radial-gradient(50% 45% at 80% 100%, rgba(74, 112, 196, 0.08), transparent 70%),
+    radial-gradient(35% 30% at 40% 55%, rgba(156, 211, 255, 0.035), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
   user-select: auto;
+}
+/* Píxel para nombrar y actuar */
+.ventana-ajustes h1,
+.ventana-ajustes h2,
+.ventana-ajustes h3,
+.ventana-ajustes .brand strong,
+.ventana-ajustes .button,
+.ventana-ajustes .segmented button {
+  font-family: var(--font-pixel);
+  font-weight: 600;
+  font-variant-ligatures: none;
 }
 body.ventana-ajustes,
 body.ventana-ajustes #root {
@@ -50,7 +69,9 @@ body.ventana-ajustes #root {
 }
 .ventana-ajustes .brand strong {
   display: block;
-  font-size: 16px;
+  font-size: 19px;
+  color: var(--accent);
+  line-height: 1.1;
 }
 .ventana-ajustes .brand span {
   color: var(--muted);
@@ -86,8 +107,10 @@ body.ventana-ajustes #root {
 
 .ventana-ajustes .section-head h1 {
   margin: 0;
-  font-size: 22px;
-  font-weight: 600;
+  font-size: 28px;
+  line-height: 1.1;
+  color: var(--accent);
+  text-wrap: balance;
 }
 .ventana-ajustes .section-head p {
   margin: 4px 0 4px;
@@ -103,8 +126,8 @@ body.ventana-ajustes #root {
 }
 .ventana-ajustes .card h2 {
   margin: 0 0 8px;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.2;
 }
 .ventana-ajustes .note {
   margin: 12px 0 0;
@@ -155,16 +178,23 @@ body.ventana-ajustes #root {
 }
 
 .ventana-ajustes .button {
+  min-height: 38px;
   background: var(--accent);
   color: var(--accent-ink);
   border: 1px solid var(--accent);
-  border-radius: 8px;
-  padding: 8px 14px;
-  font-weight: 600;
+  border-radius: 9px;
+  padding: 6px 14px;
+  font-size: 15px;
+  line-height: 1.2;
   cursor: pointer;
+  transition: background-color 0.16s, border-color 0.16s, transform 0.12s;
 }
 .ventana-ajustes .button:hover {
-  filter: brightness(1.08);
+  background: #c4e5ff;
+  border-color: #c4e5ff;
+}
+.ventana-ajustes .button:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .ventana-ajustes .button.secondary {
   background: transparent;
@@ -172,6 +202,7 @@ body.ventana-ajustes #root {
   border-color: var(--line);
 }
 .ventana-ajustes .button.secondary:hover {
+  background: rgba(156, 211, 255, 0.08);
   border-color: var(--accent);
 }
 .ventana-ajustes .button.danger {
@@ -182,7 +213,10 @@ body.ventana-ajustes #root {
 .ventana-ajustes .button:disabled {
   opacity: 0.5;
   cursor: default;
-  filter: none;
+}
+.ventana-ajustes .button.danger:hover {
+  background: rgba(255, 180, 168, 0.08);
+  border-color: var(--error);
 }
 .ventana-ajustes .buttons {
   display: flex;
@@ -321,12 +355,11 @@ body.ventana-ajustes #root {
   left: 50%;
   bottom: 24px;
   transform: translateX(-50%);
-  background: #1a2433;
+  background: rgba(13, 17, 24, 0.96);
   border: 1px solid var(--accent);
-  border-radius: 10px;
+  border-radius: 14px;
   padding: 10px 16px;
   max-width: 520px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
 /* ── Asistente de la clave ── */
@@ -357,13 +390,14 @@ body.ventana-ajustes #root {
   left: 0;
   width: 24px;
   height: 24px;
-  border-radius: 50%;
+  border-radius: 6px;
   display: grid;
   place-items: center;
-  background: rgba(156, 211, 255, 0.15);
+  background: rgba(156, 211, 255, 0.12);
   color: var(--accent);
+  font-family: var(--font-pixel);
   font-weight: 600;
-  font-size: 13px;
+  font-size: 15px;
 }
 .ventana-ajustes .status {
   margin: 14px 0 0;
@@ -543,8 +577,10 @@ body.ventana-ajustes #root {
 }
 .ventana-ajustes .welcome-step h1 {
   margin: 18px 0 6px;
-  font-size: 26px;
-  font-weight: 600;
+  font-size: 34px;
+  line-height: 1.05;
+  color: var(--accent);
+  text-wrap: balance;
 }
 .ventana-ajustes .welcome-step .lead {
   margin: 0 0 20px;
@@ -799,8 +835,9 @@ body.ventana-ajustes #root {
   text-align: center;
 }
 .ventana-ajustes .tile-value {
-  font-size: 22px;
-  font-weight: 700;
+  font-family: var(--font-pixel);
+  font-size: 24px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .ventana-ajustes .tile-label {
@@ -1119,14 +1156,15 @@ body.ventana-ajustes #root {
   background: rgba(156, 211, 255, 0.08);
 }
 .ventana-ajustes .state-tag.warn {
-  color: #ffd38a;
-  background: rgba(255, 211, 138, 0.1);
+  color: var(--accent-ink);
+  background: var(--warn);
 }
 .ventana-ajustes .home-card.ok {
   border-color: rgba(155, 231, 180, 0.18);
 }
 .ventana-ajustes .home-card.warn {
-  border-color: rgba(255, 211, 138, 0.35);
+  border-color: rgba(156, 211, 255, 0.45);
+  background: rgba(156, 211, 255, 0.07);
 }
 
 /* El saludo del Inicio, con la cara */
@@ -1143,7 +1181,9 @@ body.ventana-ajustes #root {
 }
 .ventana-ajustes .home-hero h1 {
   margin: 0 0 4px;
-  font-size: 24px;
+  font-size: 34px;
+  line-height: 1.05;
+  color: var(--accent);
 }
 .ventana-ajustes .home-hero p {
   margin: 0;
@@ -1151,6 +1191,7 @@ body.ventana-ajustes #root {
   line-height: 1.45;
 }
 .ventana-ajustes .group-title {
+  font-family: var(--font-text);
   margin: 22px 0 10px;
   color: var(--muted);
   font-size: 12px;
@@ -1198,7 +1239,8 @@ body.ventana-ajustes #root {
   color: var(--quiet);
 }
 .ventana-ajustes .big-status.warn {
-  color: #ffd38a;
+  color: var(--warn);
+  font-weight: 600;
 }
 .ventana-ajustes .callout {
   margin: 0 0 12px;
@@ -1258,11 +1300,12 @@ body.ventana-ajustes #root {
   top: 12px;
   width: 24px;
   height: 24px;
-  border-radius: 50%;
+  border-radius: 6px;
   display: grid;
   place-items: center;
-  font-size: 12px;
-  font-weight: 700;
+  font-family: var(--font-pixel);
+  font-size: 15px;
+  font-weight: 600;
   color: var(--accent-ink);
   background: var(--accent);
 }
@@ -1324,8 +1367,8 @@ body.ventana-ajustes #root {
   background: rgba(156, 211, 255, 0.12);
 }
 .ventana-ajustes .status-pill.poco {
-  color: #ffd38a;
-  background: rgba(255, 211, 138, 0.1);
+  color: var(--quiet);
+  background: rgba(180, 188, 255, 0.1);
 }
 .ventana-ajustes .subject-ok {
   color: var(--ok);

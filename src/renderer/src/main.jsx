@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import SettingsApp from './settings/SettingsApp.jsx'
 import { api } from './api.js'
+// Las dos voces de la marca (las mismas que la página): Pixelify nombra y actúa, Atkinson explica
+import '@fontsource-variable/pixelify-sans'
+import '@fontsource-variable/atkinson-hyperlegible-next'
 import './styles.css'
 
 // La misma interfaz sirve para dos ventanas: la cara (sin #) y la de Ajustes/bienvenida (#ajustes, #bienvenida)
