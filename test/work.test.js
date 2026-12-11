@@ -93,7 +93,7 @@ test('olvidar el modo de trabajo borra su estado', () => {
 
 test('guarda fuentes elegidas por perfil y solo las expone con ese perfil activo', () => {
   const work = createWork()
-  const source = { nombre: 'Manual de referencia', carpeta: 'C:\\Fuentes\\Manual', perfilId: 'libre' }
+  const source = { nombre: 'Manual de referencia', carpeta: join(tmpdir(), 'Fuentes', 'Manual'), perfilId: 'libre' } // ruta absoluta del sistema donde corra la prueba
   assert.equal(work.setKnowledgeSources([source]).ok, true)
   assert.deepEqual(work.context().fuentesConocimiento, [])
 

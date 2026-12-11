@@ -164,7 +164,8 @@ export function createAI({
   fetchImpl = (...args) => fetch(...args),
   log = () => {},
   now = () => Date.now(),
-  voiceHedgeMs = VOICE_HEDGE_MS
+  voiceHedgeMs = VOICE_HEDGE_MS,
+  chatHedgeMs = CHAT_HEDGE_MS
 }) {
   let client = null
   let clientKey = null
@@ -193,7 +194,7 @@ export function createAI({
     const toolDefinitions = [...AI_TOOLS, ...(work?.herramientas ?? [])]
     if (p.name === 'claude') return createClaudeDriver({ getClient: () => getClient(p.apiKey), model: p.model, effort: getConfig().esfuerzoIA || 'low', system, toolDefinitions })
     const thinking = p.name === 'gemini' ? thinkingFor(p.model) : null
-    return createCompatibleDriver({ preset: p.preset, apiKey: p.apiKey, model: p.model, system, toolDefinitions, fetchImpl, thinking })
+    return createCompatibleDriver({ preset: p.preset, apiKey: p.apiKey, model: p.model, system, toolDefinitions, fetchImpl, thinking, hedgeMs: p.preset.fallback ? chatHedgeMs : 0 })
   }
 
   // Ejecuta una herramienta pedida por la IA. Devuelve { content, game?, confirm?, isError? }

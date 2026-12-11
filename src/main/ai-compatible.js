@@ -103,7 +103,15 @@ export const transientError = (err) =>
   (err instanceof AIHttpError && (err.status === 429 || OVERLOADED.has(err.status))) || (err instanceof AIConnectionError && err.timeout)
 
 // thinking: cuánto piensa el modelo (ver thinkingFor); null = lo que traiga el modelo
-export function createCompatibleDriver({ preset, apiKey, model, system, toolDefinitions = AI_TOOLS, fetchImpl = fetch, thinking = null, wait = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
+// hedgeMs: si el primer modelo no contestó en ese tiempo, se le pregunta también al de respaldo (0 = no)
+export function createCompatibleDriver({ preset, apiKey, model, system, toolDefinitions = AI_TOOLS, fetchImpl = fetch, thinking = null, hedgeMs = 0, wait = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
+  // El mismo pedido para el modelo de respaldo: cada modelo tiene su propio «cuánto pensar»
+  function fallbackBody(body) {
+    const { reasoning_effort: _ignored, ...rest } = body
+    const effort = thinkingFor(preset.fallback)
+    return { ...rest, model: preset.fallback, ...(effort ? { reasoning_effort: effort } : {}) }
+  }
+
   async function post(body) {
     const alt = preset.fallback && body.model !== preset.fallback ? fallbackBody(body) : null
     let first
