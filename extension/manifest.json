@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
   "name": "Pixie para Chrome",
-  "version": "0.16.3",
+  "version": "0.17.0",
   "description": "Deja que Pixie, tu asistente de escritorio, te ayude con YouTube, tus mails de Gmail, tus Pendientes de Classroom y la página que estás viendo.",
   "permissions": ["tabs", "scripting", "alarms"],
   "host_permissions": ["<all_urls>"],
-  "background": { "service_worker": "background.js" },
+  "background": { "service_worker": "background.js", "type": "module" },
   "icons": { "128": "icon.png" }
 }

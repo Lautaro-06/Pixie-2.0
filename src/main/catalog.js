@@ -28,6 +28,7 @@ export const SITES = [
   { nombre: 'Gmail', alias: ['gmail', 'mail', 'correo', 'mi correo'], url: 'https://mail.google.com' },
   { nombre: 'Google Drive', alias: ['drive', 'google drive'], url: 'https://drive.google.com' },
   { nombre: 'Classroom', alias: ['classroom', 'google classroom'], url: 'https://classroom.google.com' },
+  { nombre: 'LinkedIn', alias: ['linkedin', 'linked in'], url: 'https://www.linkedin.com' },
   { nombre: 'WhatsApp Web', alias: ['whatsapp web'], url: 'https://web.whatsapp.com' },
   { nombre: 'GitHub', alias: ['github'], url: 'https://github.com' },
   { nombre: 'Netflix', alias: ['netflix'], url: 'https://www.netflix.com' },

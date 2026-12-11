@@ -9,6 +9,11 @@ export const CHANGELOG = [
     version: '0.17.0',
     nuevo: [
       {
+        corto: 'te acompaño en tu trabajo con el Modo Trabajo',
+        detalle:
+          'Sumé el Modo Trabajo: en Ajustes → Modo Trabajo elegís tu perfil (Programador, Científico, Diseñador o uno que describís vos) y te ayudo con lo de ese trabajo. Si veo que usás apps de un perfil te lo sugiero, pero nunca lo activo sin preguntarte.'
+      },
+      {
         corto: 'elegís cuánto hablo por mi cuenta y de qué',
         detalle:
           'Elegís cuánto hablo por mi cuenta (poco, normal o mucho) y de qué temas, uno por uno: el resumen del día, las pausas, el agua, las charlas, internet y más. Está en Ajustes → Cuándo te hablo, en mi menú o diciéndome «hablás mucho» o «hablame más». Con «poco» solo te digo lo importante: tu agenda, tus timers, el Pomodoro y la batería.'
@@ -38,6 +43,29 @@ export const CHANGELOG = [
           'Los Ajustes están más ordenados: «Cuándo te hablo» y «Extensión de Chrome» tienen su propio lugar, y el Inicio te deja cambiar cuánto hablo y «no molestar» sin buscar. Además, la app usa las mismas letras y colores que la página de Pixie.'
       },
       { corto: 'solo te digo que volvió internet si te avisé que se cortó', detalle: '«¡Volvió internet!» solo te lo digo si antes te avisé que se había cortado.' }
+    ]
+  },
+  {
+    version: '0.16.4',
+    nuevo: [
+      {
+        corto: 'el Modo Trabajo se adapta a tu perfil y a las fuentes que elegís',
+        detalle: 'En Ajustes → Trabajo, cada perfil activo muestra sus funciones. Podés describir cualquier rubro y elegir carpetas de documentación para que Pixie las consulte cuando se lo pidas; no lee código ni activa perfiles sin tu confirmación.'
+      },
+      {
+        corto: 'busco publicaciones verificables y organizo tus lecturas',
+        detalle: 'El perfil Científico busca publicaciones en Crossref y muestra sus datos verificables antes de guardar una lectura pendiente. También puedo recordar temas de investigación.'
+      },
+      {
+        corto: 'reviso tus invitaciones visibles de LinkedIn cuando me lo pedís',
+        detalle: 'Abro la página de invitaciones de conexión de LinkedIn y leo solo los nombres que están visibles. Necesitás la extensión y tener la sesión iniciada. No acepto, rechazo ni envío invitaciones, ni guardo su contenido; si LinkedIn cambia la página, te lo digo.'
+      }
+    ],
+    mejoras: [
+      {
+        corto: 'sugiero perfiles por las apps que usás, sin activarlos por mi cuenta',
+        detalle: 'Puedo sugerir un perfil según el tiempo agregado de uso de aplicaciones relacionadas. La sugerencia requiere tu respuesta y podés desactivarla en Ajustes → Trabajo.'
+      }
     ]
   },
   {

@@ -102,11 +102,30 @@ Clic derecho en la cara de Pixie → **Ajustes…** (o pedile «abrí tus ajuste
   - **Voz y escucha:** «Pixie, ¿estás?» (grabar tu voz, probarla, qué tan fácil se despierta) y cómo suena: natural (argentina, sin internet), la de Windows o Gemini.
   - **Inteligencia artificial:** poner la clave (con la guía paso a paso), probarla, cambiarla o borrarla.
   - **Memoria y privacidad:** cuántas charlas tiene anotadas, de qué hablaron los últimos días, lo que le contaste y los botones para borrar las charlas o todo (ver [Se acuerda de todo](#se-acuerda-de-todo-lo-que-hablaron)).
+- **Trabajo:** activar el Modo Trabajo, elegir perfiles, describir el perfil personalizado, guardar proyectos conocidos y borrar estos datos. La bienvenida también pregunta si estás trabajando.
 - **Estudio:** **Pomodoro** y **Mi estudio** (ver arriba).
 - **Conexiones:** **Agenda y Gmail**, **Extensión de Chrome** (cómo está, los pasos para instalarla y qué ve), **WhatsApp** (ver [WhatsApp al celular](#whatsapp-al-celular)), **Noticias** y **Apps y mapas** (qué apps puede abrir y usar, y tu casa para los recorridos).
 - **Sistema:** **Actualizaciones y ayuda** (qué hay de nuevo, el informe de diagnóstico y la carpeta de Pixie).
 
 Pixie no usa emojis: ni en lo que dice, ni en sus avisos, ni en Ajustes (si la IA o un titular traen alguno, lo saca).
+
+### Modo Trabajo
+
+El Modo Trabajo es independiente del Pomodoro y del seguimiento de estudio. En **Ajustes → Trabajo** podés activarlo, combinar perfiles y guardar proyectos. Pixie conserva esas preferencias en `memoria.json` y también se incluyen en el respaldo, sin claves.
+
+El perfil **Programador** trabaja únicamente con proyectos que agregaste en Ajustes o que Pixie creó con tu confirmación. Puede consultar el estado, los cambios y el historial de Git; listar, crear y cambiar ramas; agregar archivos; y hacer `commit`, `pull` o `push`. Las operaciones que pueden cambiar el repositorio preguntan antes. No ejecuta comandos arbitrarios ni ofrece borrar ramas, `push --force`, `reset --hard` o `clean -fd`.
+
+También podés pedirle que cree una estructura inicial de proyecto con `README.md`, `.gitignore` y carpetas elegidas. Para consultar documentación, Pixie busca en el `README` y en `docs`; sin IA muestra coincidencias y, con IA, comparte solo unos fragmentos relevantes, nunca el proyecto entero.
+
+Cada perfil activo muestra sus herramientas y opciones propias en Ajustes → Trabajo. **Científico** puede buscar publicaciones en Crossref con título, autores, año y DOI verificados, guardar resultados como lecturas pendientes y recordar temas de investigación. **Diseñador** puede pedirle a la IA ayuda para organizar briefs, ideas, paletas, tipografías, proyectos y entregas.
+
+Para cualquier otro rubro, elegí **Otro / personalizado** y describí el trabajo. Pixie adapta la conversación, pero no promete saberlo todo ni estar siempre actualizada. Podés asociar carpetas de referencia a cada perfil; Pixie solo las consulta cuando se lo pedís y solo lee archivos de documentación (por ejemplo, Markdown o texto), no código. En proyectos de Programador busca el README y `docs`; en las fuentes que agregás para otros perfiles busca documentos en la carpeta y sus subcarpetas. Las carpetas se eligen explícitamente en Ajustes, y las consultas funcionan sin IA mediante búsqueda por palabras clave.
+
+Pixie puede sugerir perfiles según el tiempo agregado por aplicación que ya observa (por ejemplo, VS Code o Figma), con un máximo de una sugerencia por día. Nunca activa un perfil sola: podés aceptar, rechazarlo o apagar futuras sugerencias. No lee la pantalla para detectar tu rubro.
+
+Desde Ajustes → Trabajo podés abrir LinkedIn. Si le pedís que revise tus invitaciones de conexión, Pixie abre la página con la extensión y lee solo los nombres de las tarjetas visibles. No inicia sesión, no acepta, rechaza ni envía invitaciones, y no guarda el contenido en el historial. Hace falta tener la extensión instalada y la sesión iniciada; LinkedIn puede cambiar su página y dejar de ser compatible.
+
+Ejemplos: «git status», «mostrame el diff», «lista las ramas», «git add README.md», «git commit agrega la guía», «buscá en la documentación sobre instalación», «buscá papers sobre sueño y memoria», «guardá la lectura 1», «anotá que me interesa investigar sueño», «revisá mis invitaciones de LinkedIn» y «buscá en mis fuentes sobre normas de seguridad».
 
 ### Si el atajo no anda
 

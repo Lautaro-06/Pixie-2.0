@@ -245,6 +245,43 @@ function cleanEventText(s) {
 }
 
 const RULES = [
+  (t) => {
+    const m = /^(?:crea|crear|armame|arma|inicia|iniciar) (?:un )?proyecto (?:llamado )?([a-z0-9._ -]+?) (?:en|dentro de) (.+)$/.exec(t)
+    const parent = m?.[2]?.trim().replace(/^([a-z])\s+([\\/])/, '$1:$2')
+    return m ? intent('work_create_project', { name: m[1].trim(), parent }) : null
+  },
+  (t) => {
+    const m = /^(?:busca|buscame|consulta) (?:en )?(?:mis )?fuentes(?: de referencia)? (?:sobre |acerca de |: )(.+)$/.exec(t)
+    return m ? intent('work_knowledge', { query: m[1].trim() }) : null
+  },
+  (t) => {
+    const m = /^(?:busca|buscame|revisa|revisame|consulta) (?:en )?(?:la )?(?:documentacion|docs)(?: de (.+?))? (?:sobre |acerca de |: )?(.+)$/.exec(t)
+    return m ? intent('work_docs', { ...(m[1] ? { project: m[1] } : {}), query: m[2].trim() }) : null
+  },
+  // Git del perfil Programador: solo operaciones incluidas en la lista cerrada de work/git.js
+  (t) => {
+    if (/^(git )?(status|estado de git|estado del repositorio)$/.test(t)) return intent('work_git', { operation: 'status' })
+    if (/^(git )?diff$|^(muestra|mostrame|decime|ver) (el )?diff$/.test(t)) return intent('work_git', { operation: 'diff' })
+    if (/^(git )?log$/.test(t)) return intent('work_git', { operation: 'log' })
+    if (/^(git )?(branches|ramas|lista las ramas|lista de ramas)$/.test(t)) return intent('work_git', { operation: 'branches' })
+    let m = /^(crea|crear|creame) (una )?rama (.+)$/.exec(t)
+    if (m) return intent('work_git', { operation: 'create_branch', name: m[3] })
+    m = /^(cambia|cambiar|cambiate|pasate) (a )?(la )?rama (.+)$/.exec(t)
+    if (m) return intent('work_git', { operation: 'switch_branch', name: m[4] })
+    m = /^(git )?add (.+)$/.exec(t)
+    if (m) return intent('work_git', { operation: 'add', path: m[2] })
+    m = /^(git )?commit(?: con mensaje)?(?: (.+))?$/.exec(t)
+    if (m) return intent('work_git', { operation: 'commit', ...(m[2] ? { message: m[2] } : {}) })
+    if (/^(git )?pull$/.test(t)) return intent('work_git', { operation: 'pull' })
+    if (/^(git )?push$/.test(t)) return intent('work_git', { operation: 'push' })
+    m = /^(?:busca|buscame|consulta|recomiendame) (?:papers?|publicaciones|investigaciones|estudios) (?:sobre |acerca de |de )(.+)$/.exec(t)
+    if (m) return intent('work_papers', { operacion: 'buscar', tema: m[1].trim() })
+    m = /^(?:guarda|anota) (?:la )?(?:lectura|publicacion|paper) (\d+)$/.exec(t)
+    if (m) return intent('work_papers', { operacion: 'guardar', numero: Number(m[1]) })
+    m = /^(?:guarda|anota) (?:que )?me interesa investigar (.+)$/.exec(t)
+    if (m) return intent('work_papers', { operacion: 'guardar_interes', tema: m[1].trim() })
+    return null
+  },
   // Pixie misma: actualizarse, su versión y el informe de diagnóstico
   (t) =>
     /^(actualiza(te|r|la)?|actualizar (a )?(pixie|la app)|instala(r)? la (actualizacion|version nueva)|(busca(r)?|fijate si hay) (una |alguna )?(actualizacion(es)?|version nueva)|hay (una |alguna )?(actualizacion(es)?|version nueva))$/.test(t)
@@ -532,6 +569,12 @@ const RULES = [
       t.match(/^(?:borra|saca|elimina)\s+(.+?)\s+de (?:la lista|pendientes|mis pendientes|mis tareas)$/) ||
       t.match(/^ya ((?:hice|termine|complete|compre|llame|entregue|estudie|lave|limpie|arregle|mande|pague|saque|busque|lei|ordene|cocine|escribi|hable)\b.*)$/)
     return m ? intent('completar_pendiente', { buscar: m[1] }) : null
+  },
+  (t) => {
+    if (!/\blinkedin\b/.test(t) || !/\b(invitaciones?|solicitudes?)(?: de conexion)?\b/.test(t)) return null
+    return /\b(revisa|revisame|mira|fijate|mostra|mostrame|decime|contame|tengo|ver|consulta|busca)\b/.test(t)
+      ? intent('linkedin_invitations')
+      : null
   },
   // Classroom (con la extensión): "¿qué tengo en Classroom?", "revisá Classroom", "conectá Classroom"
   // (conectarla o instalar la extensión es otra cosa: te lleva a Ajustes)
