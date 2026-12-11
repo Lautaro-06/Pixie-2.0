@@ -48,6 +48,7 @@ export function createSettings({
   shortcutLabel,
   setCity,
   onStandby = () => {},
+  onForma = () => {},
   errorCount = () => 0,
   readClipboard = () => '',
   wake = null,
@@ -135,7 +136,7 @@ export function createSettings({
         avisosAlCelular: cfg.avisosAlCelular !== false,
         esquivarMouse: cfg.esquivarMouse !== false
       },
-      apariencia: { pantallaReposo: STANDBY_MODES.includes(cfg.pantallaReposo) ? cfg.pantallaReposo : 'cara' },
+      apariencia: { pantallaReposo: STANDBY_MODES.includes(cfg.pantallaReposo) ? cfg.pantallaReposo : 'cara', forma: cfg.forma === 'esquina' ? 'esquina' : 'isla' },
       avisos: noticesSnapshot(cfg),
       ia: {
         activa: cfg.ia !== false,
@@ -203,6 +204,10 @@ export function createSettings({
     }
     if ('silencio' in patch && quiet) quiet.set(patch.silencio === 'manana' ? 'manana' : Math.max(0, Math.min(24 * 60, Number(patch.silencio) || 0)))
     if (talk) onTalkPrefs()
+    if (patch.forma === 'isla' || patch.forma === 'esquina') {
+      saveConfig({ forma: patch.forma })
+      onForma(patch.forma)
+    }
     if (STANDBY_MODES.includes(patch.pantallaReposo)) {
       saveConfig({ pantallaReposo: patch.pantallaReposo })
       onStandby(patch.pantallaReposo)

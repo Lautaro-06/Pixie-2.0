@@ -1,4 +1,4 @@
-import { app, ipcMain, globalShortcut, Notification, screen, desktopCapturer, clipboard, safeStorage, shell, powerMonitor } from 'electron'
+import { app, ipcMain, globalShortcut, Notification, screen, desktopCapturer, clipboard, safeStorage, shell, powerMonitor, net } from 'electron'
 import { join } from 'node:path'
 import { release } from 'node:os'
 import { autoUpdater } from 'electron-updater'
@@ -15,7 +15,8 @@ import { createDodger } from './dodge.js'
 import { setPomodoroProbe, onTimersChange, timersState, toggleTimer, exportTimers, restoreTimers } from './actions/timers.js'
 import { studyWindow } from './scenes.js'
 import { loadConfig, getConfig, saveConfig, logAction, watchConfig, setCipher } from './config.js'
-import { createPixieWindow, getWindow, getMode, setMode, showAndFocus, sendEvent } from './window.js'
+import { createPixieWindow, getWindow, getMode, setMode, showAndFocus, sendEvent, getForma, setForma, setHit } from './window.js'
+import { formaFrom } from './shape.js'
 import { createMenus } from './tray.js'
 import { noticePrefs } from './notices.js'
 import { createMind } from './mind.js'
@@ -714,7 +715,8 @@ function followCursor() {
     getWindow,
     getMode,
     workArea: (b) => screen.getDisplayMatching(b).workArea,
-    enabled: () => getConfig().esquivarMouse !== false,
+    // En la isla no se corre: está arriba, quieta, y los clics alrededor pasan de largo
+    enabled: () => getForma() === 'esquina' && getConfig().esquivarMouse !== false,
     log: logAction
   })
   setInterval(() => {
@@ -727,6 +729,23 @@ function followCursor() {
     last = key
     sendEvent({ type: 'cursor', x, y })
   }, 120)
+}
+
+// La batería y la conexión, para la isla (en una compu de escritorio no hay batería)
+function deviceState() {
+  const snap = mind?.snapshot?.()
+  const b = snap?.bateria
+  return {
+    bateria: b && Number.isFinite(b.nivel) ? { nivel: Math.max(0, Math.min(100, Math.round(b.nivel))), cargando: Boolean(b.cargando) } : null,
+    online: snap ? snap.online !== false : net.isOnline()
+  }
+}
+
+// Isla arriba o Pixie en la esquina (se guarda para la próxima vez)
+function changeForma(next, opts) {
+  if (!setForma(next, opts)) return false
+  logAction(next === 'esquina' ? 'forma: me despegué a la esquina' : 'forma: volví a la isla')
+  return true
 }
 
 async function confirm(yes) {
@@ -805,7 +824,9 @@ if (!app.requestSingleInstanceLock()) {
       clima: weatherNow ? { temp: weatherNow.temp, icon: weatherNow.icon } : null,
       // Si nunca se eligió acá, la ventanita usa lo que tenía guardado (y lo pasa a config.json)
       preferencias: { ...widgetPrefs(), elegidas: 'hablarEnVozAlta' in getConfig() || 'sonidos' in getConfig() },
-      silencioHasta: mind?.quietUntil() || null
+      silencioHasta: mind?.quietUntil() || null,
+      forma: getForma(),
+      ...deviceState()
     }))
     ipcMain.on('pixie:mode', (_e, mode) => setMode(mode))
     // Errores de la ventana (la cara y la barra)
@@ -816,6 +837,28 @@ if (!app.requestSingleInstanceLock()) {
     // Solo la ventanita de Pixie: su menú, aparecer si estaba escondida (cuando la llamás con la voz)
     const fromPixie = (e) => e.sender === getWindow()?.webContents
     ipcMain.on('pixie:menu', (e) => fromPixie(e) && trayMenu?.popup())
+    // La isla avisa si el mouse está encima (si no, los clics pasan a lo de atrás)
+    ipcMain.on('pixie:hit', (e, on) => fromPixie(e) && setHit(Boolean(on)))
+    // Despegarla a la esquina (at: dónde soltaste la carita) o volverla a la isla
+    ipcMain.on('pixie:forma', (e, req) => {
+      if (!fromPixie(e) || !req) return
+      const ok = (n) => typeof n === 'number' && Number.isFinite(n)
+      const at = req.at && ok(req.at.x) && ok(req.at.y) ? { x: Math.round(req.at.x), y: Math.round(req.at.y) } : null
+      changeForma(req.forma === 'esquina' ? 'esquina' : 'isla', { at })
+    })
+    // El calendario de la isla: lo agendado en un mes (para los puntitos y la lista del día)
+    ipcMain.handle('pixie:agenda-mes', (e, year, month) => {
+      if (!fromPixie(e)) return []
+      const y = Math.trunc(Number(year))
+      const m = Math.trunc(Number(month))
+      if (!Number.isFinite(y) || !Number.isFinite(m) || m < 0 || m > 11 || y < 2000 || y > 2200) return []
+      const events = mind?.memory?.eventsBetween(new Date(y, m, 1), new Date(y, m + 1, 0, 23, 59, 59, 999)) ?? []
+      return events.slice(0, 300).map((ev) => ({
+        cuando: new Date(ev.cuando).toISOString(),
+        conHora: Boolean(ev.conHora),
+        texto: String(ev.texto ?? '').slice(0, 120)
+      }))
+    })
     ipcMain.on('pixie:show', (e) => {
       const win = getWindow()
       if (fromPixie(e) && win && !win.isVisible()) win.showInactive()
@@ -1097,6 +1140,7 @@ if (!app.requestSingleInstanceLock()) {
         syncStandby(mode)
         trayMenu?.refresh()
       },
+      onForma: (forma) => changeForma(forma),
       errorCount: () => diagnostics.list().length,
       readClipboard: () => clipboard.readText(),
       wake,
@@ -1219,8 +1263,22 @@ if (!app.requestSingleInstanceLock()) {
       onProblem: (what) => {
         logAction(`ventana: ${what}`)
         diagnostics.record('ventana', what)
+      },
+      forma: formaFrom(getConfig()),
+      onForma: (forma) => {
+        if (getConfig().forma !== forma) saveConfig({ forma })
+        trayMenu?.refresh()
       }
     })
+    // La batería y la conexión cambian poco: se mira cada 5 segundos y se avisa a la isla si cambiaron
+    let lastDevice = ''
+    setInterval(() => {
+      const st = deviceState()
+      const key = JSON.stringify(st)
+      if (key === lastDevice) return
+      lastDevice = key
+      sendEvent({ type: 'estado', ...st })
+    }, 5000).unref?.()
     registerShortcut()
     registerVoiceShortcut()
     followCursor()
@@ -1248,6 +1306,7 @@ if (!app.requestSingleInstanceLock()) {
         get: () => ({ nivel: noticePrefs(getConfig()).nivel, ...widgetPrefs() }),
         set: (patch) => settings.apply(patch)
       },
+      forma: { get: getForma, set: (f) => changeForma(f) },
       quit: quitPixie
     })
     mind.start()
@@ -1290,6 +1349,7 @@ if (!app.requestSingleInstanceLock()) {
         lastStandby = cfg.pantallaReposo
         syncStandby()
       }
+      if (formaFrom(cfg) !== getForma()) changeForma(formaFrom(cfg))
       if (cfg.atajo === lastShortcut) return
       lastShortcut = cfg.atajo
       if (cfg.atajo && cfg.atajo !== activeShortcut && !changeShortcut(cfg.atajo).ok) {

@@ -41,6 +41,7 @@ export function createMenus({
   pomodoro = null, // { status, run(accion) }: los botones del Pomodoro mientras anda
   quiet = null, // { until(), set(eleccion) }: «no molestar»
   talk = null, // { get() → { nivel, voz, sonidos }, set(patch) }: cuánto habla por su cuenta, la voz y los sonidos
+  forma = null, // { get() → 'isla' | 'esquina', set(forma) }: arriba como una isla o en la esquina
   quit
 }) {
   // En la app instalada, los íconos quedan fuera del paquete (app.asar.unpacked).
@@ -115,6 +116,7 @@ export function createMenus({
         : { label: 'Esconderme un rato', click: () => win?.hide() },
       quietItem(),
       talkItem(),
+      forma && (forma.get() === 'isla' ? { label: 'Llevarme a la esquina', click: () => forma.set('esquina') } : { label: 'Volver a la isla de arriba', click: () => forma.set('isla') }),
       { type: 'separator' },
       { label: 'Ajustes…', click: () => openSettings?.('ajustes') },
       { label: 'Mi estudio (seguimiento y temario)…', click: () => openSettings?.('ajustes/estudio') },

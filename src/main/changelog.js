@@ -6,6 +6,35 @@
 
 export const CHANGELOG = [
   {
+    version: '0.18.0',
+    nuevo: [
+      {
+        corto: 'ahora vivo arriba, en una isla flotante',
+        detalle:
+          'Ahora vivo arriba al medio de la pantalla, en una isla negra: a la izquierda la batería, a la derecha la conexión y la hora, y mis ojitos en el medio. Cuando te aviso algo, me hablás o jugamos, la isla se abre hacia abajo y después se vuelve a cerrar. Afuera de la isla los clics pasan de largo, así no te tapo nada.'
+      },
+      {
+        corto: 'si tocás la hora, te muestro el reloj y el calendario',
+        detalle: 'Si tocás la hora de la isla te muestro el reloj grande y el calendario del mes: los días que tenés algo tienen un puntito, y tocando un día ves lo que tenés agendado.'
+      },
+      {
+        corto: 'me podés despegar a la esquina tirando de mi carita',
+        detalle:
+          'Si preferís tenerme en la esquina como antes, mantené apretada mi carita y tirá para abajo: me estiro como una gota y me despego. Para volver arriba, arrastrame hasta el medio de arriba de la pantalla y soltame. También lo elegís en Ajustes → Vos y Pixie → Dónde vivo, o en mi menú.'
+      }
+    ],
+    mejoras: [
+      {
+        corto: 'mi cara se ve más nítida',
+        detalle: 'Mis luces se ven nítidas: cada LED se dibuja a la resolución real de tu pantalla (también con el zoom de Windows), sobre negro de verdad, como una pantallita OLED.'
+      },
+      {
+        corto: 'en la esquina soy un poco más chiquita',
+        detalle: 'En la esquina ocupo menos lugar: mi cara es un poco más chica que antes.'
+      }
+    ]
+  },
+  {
     version: '0.17.0',
     nuevo: [
       {

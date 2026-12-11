@@ -3,8 +3,8 @@ import { renderFace, WIDTH, HEIGHT } from './draw.js'
 import { REACTIONS, IDLE_BY_FEELING, IDLE_BY_SCENE, compose, talking } from './animations.js'
 import { renderStandby, renderTimer, drawBreakBar } from './standby.js'
 import { drawScene, drawNightcap, PALETTE } from './props.js'
+import { ledGeometry, paintLeds } from './led.js'
 
-const SCALE = 2
 const FOLLOW_MS = 4000 // sigue al mouse hasta 4 s después de que se deja de mover
 const EXIT_MS = 280 // lo que tarda en sacarse un disfraz
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
@@ -26,8 +26,11 @@ const GLOW_MS = 55
 // timer: { kind: 'pomodoro' | 'timer', fase, finAt, restanteMs, totalMs, pausado, bloque, bloques, etiqueta }
 //        — el temporizador en la pantallita. En un bloque de estudio se ve solo eso (sin animaciones);
 //        en el descanso vuelve la cara con una rayita abajo de lo que falta.
-export default function Face({ mood = 'idle', reaction = null, speech = null, cursor = null, feeling = 'normal', standby = null, scene = null, timer = null }) {
+// cell: cuánto mide cada LED en píxeles de CSS (2 = la Pixie de la esquina; menos en la isla)
+export default function Face({ mood = 'idle', reaction = null, speech = null, cursor = null, feeling = 'normal', standby = null, scene = null, timer = null, cell = 2, className = 'screen' }) {
   const canvasRef = useRef(null)
+  const cellRef = useRef(cell)
+  cellRef.current = cell
   const engine = useRef({ mood, moodStart: performance.now(), overlays: [], follow: null, feeling, standby, scene: null, prev: null, timer })
 
   useEffect(() => {
@@ -131,8 +134,22 @@ export default function Face({ mood = 'idle', reaction = null, speech = null, cu
     const ctx = canvas.getContext('2d')
     const styles = getComputedStyle(canvas)
     const on = styles.getPropertyValue('--pixel').trim() || '#9cd3ff'
-    const off = styles.getPropertyValue('--screen').trim() || '#04060a'
     const palette = PALETTE.map((c, i) => (i === 1 ? on : c))
+    // A la resolución real de la pantalla: si cambia (otra pantalla, otro zoom de Windows), se rehace
+    let geo = null
+    let geoKey = ''
+    const fit = () => {
+      const dpr = window.devicePixelRatio || 1
+      const key = `${dpr}:${cellRef.current}`
+      if (key === geoKey) return false
+      geoKey = key
+      geo = ledGeometry(WIDTH, HEIGHT, cellRef.current, dpr)
+      canvas.width = geo.width
+      canvas.height = geo.height
+      canvas.style.width = `${geo.cssWidth}px`
+      canvas.style.height = `${geo.cssHeight}px`
+      return true
+    }
     // Con "reducir movimiento" de Windows no salta ni tiembla, pero sigue pestañeando y gesticulando.
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const glow = new Float32Array(WIDTH * HEIGHT)
@@ -197,41 +214,15 @@ export default function Face({ mood = 'idle', reaction = null, speech = null, cu
           changed = true
         }
       }
+      if (fit()) changed = true
       // Si no cambió nada, no vuelve a dibujar (ahorra batería)
       if (!changed && quietFrames++ > 2) return
       if (changed) quietFrames = 0
-      ctx.globalAlpha = 1
-      ctx.fillStyle = off
-      ctx.fillRect(0, 0, WIDTH * SCALE, HEIGHT * SCALE)
-      let fill = null
-      for (let y = 0; y < HEIGHT; y++) {
-        for (let x = 0; x < WIDTH; x++) {
-          const i = y * WIDTH + x
-          const g = glow[i]
-          if (!g) continue
-          const c = palette[color[i]] ?? on
-          if (c !== fill) {
-            ctx.fillStyle = c
-            fill = c
-          }
-          ctx.globalAlpha = g
-          ctx.fillRect(x * SCALE, y * SCALE, SCALE, SCALE)
-        }
-      }
-      ctx.globalAlpha = 1
+      paintLeds(ctx, geo, WIDTH, HEIGHT, color, glow, palette, on)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
   }, [])
 
-  return (
-    <canvas
-      ref={canvasRef}
-      className="screen"
-      width={WIDTH * SCALE}
-      height={HEIGHT * SCALE}
-      aria-label="Cara de Pixie"
-      role="img"
-    />
-  )
+  return <canvas ref={canvasRef} className={className} style={{ width: WIDTH * cell, height: HEIGHT * cell }} aria-label="Cara de Pixie" role="img" />
 }

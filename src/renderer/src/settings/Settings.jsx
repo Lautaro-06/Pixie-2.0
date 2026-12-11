@@ -1245,6 +1245,11 @@ function AppsSection({ s, setS, change, say }) {
   )
 }
 
+const FORMA_OPTIONS = [
+  ['isla', 'Isla arriba'],
+  ['esquina', 'En la esquina']
+]
+
 function General({ s, change, go }) {
   const g = s.general
   return (
@@ -1267,7 +1272,16 @@ function General({ s, change, go }) {
         </Row>
       </Card>
       <Card title="En tu pantalla" note="Cuando te hablo, reacciono o me llamás, vuelve mi cara. El clima del resumen se actualiza cada media hora.">
-        <Row label="Correrme si dejás el mouse encima" hint="Así no tapo un botón que tenés que tocar. Para moverme a mano, llamame y arrastrame.">
+        <Row
+          label="Dónde vivo"
+          hint={s.apariencia.forma === 'esquina' ? 'Para volver arriba, arrastrame hasta el medio de arriba de la pantalla.' : 'Arriba al medio, con la batería, la conexión y la hora. Mantené apretada mi carita y tirá para despegarme.'}
+        >
+          <Segmented label="Dónde vivo" options={FORMA_OPTIONS} value={s.apariencia.forma ?? 'isla'} onChange={(forma) => change({ forma })} />
+        </Row>
+        <Row
+          label="Correrme si dejás el mouse encima"
+          hint={s.apariencia.forma === 'esquina' ? 'Así no tapo un botón que tenés que tocar. Para moverme a mano, llamame y arrastrame.' : 'Solo cuando estoy en la esquina: en la isla me quedo quieta y los clics de alrededor pasan de largo.'}
+        >
           <Toggle label="Correrme si dejás el mouse encima" on={g.esquivarMouse} onChange={(v) => change({ esquivarMouse: v })} />
         </Row>
         <p className="sub-label">Mi pantallita cuando no me usás</p>

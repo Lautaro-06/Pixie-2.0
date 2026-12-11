@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Face from './face/Face.jsx'
 import PongGame from './games/PongGame.jsx'
+import Island from './island/Island.jsx'
+import IslandClock from './island/IslandClock.jsx'
 import { api, isPreview } from './api.js'
 import { speak, stopSpeaking, beep, hasSpanishVoice, onVoicesReady, setNaturalVoice, isSpeaking } from './voice.js'
 import { playSound, hasSound } from './sounds.js'
@@ -54,6 +56,8 @@ const SLEEP_AFTER_MS = 2 * 60 * 1000 // se duerme si no lo usás un rato
 const SLEEP_WHEN_TIRED_MS = 45 * 1000
 const WAKE_DISTANCE = 140 // se despierta si acercás el mouse
 const COLLAPSE_AFTER_BLUR_MS = 10 * 1000 // si usás otra ventana, se achica cuando termina y pasa este rato
+// Qué tan ancha se abre la isla para cada cosa
+const ISLAND_WIDTHS = { chat: 420, notice: 400, clock: 352, game: 380 }
 const MAX_VOICE_TURNS = 8 // en una charla por voz, cuántas veces seguidas te escucha sin que la vuelvas a llamar
 
 function loadPref(key) {
@@ -117,6 +121,12 @@ export default function App() {
   const [timers, setTimers] = useState([]) // los timers comunes: [{ etiqueta, finAt, restanteMs, totalMs, pausado }]
   const [wakeCfg, setWakeCfg] = useState(null) // «Pixie, ¿estás?»: { activa, plantillas, sensibilidad, pausada }
   const [wakeRestart, setWakeRestart] = useState(0)
+  // Dónde vive: arriba como una isla flotante, o en la esquina. Y lo que muestra la isla.
+  const [forma, setForma] = useState('isla')
+  const [estado, setEstado] = useState({ bateria: null, online: true }) // la batería y la conexión
+  const [clockOpen, setClockOpen] = useState(false) // tocaste la hora: el reloj y el calendario
+  const [pulling, setPulling] = useState(false) // la estás tirando para despegarla
+  const [dockHint, setDockHint] = useState(false) // la estás arrastrando cerca de arriba: si la soltás, vuelve a la isla
   const inputRef = useRef(null)
   const faceRef = useRef(null)
   const history = useRef([])
@@ -199,6 +209,7 @@ export default function App() {
     wake()
     clearTimeout(noticeTimer.current)
     setNotice(null)
+    setClockOpen(false)
     setExpanded(true)
     requestAnimationFrame(() => inputRef.current?.focus())
   }, [wake])
@@ -237,11 +248,12 @@ export default function App() {
   }, [speech])
 
   // La ventana cambia de tamaño según el modo.
+  const island = forma === 'isla'
   useEffect(() => {
     expandedRef.current = expanded
-    api.setMode(game ? 'game' : expanded ? 'expanded' : notice ? 'notice' : 'compact')
+    api.setMode(game ? 'game' : expanded ? 'expanded' : island && clockOpen ? 'clock' : notice ? 'notice' : island && pulling ? 'pull' : 'compact')
     if (expanded) inputRef.current?.focus()
-  }, [expanded, notice, game])
+  }, [expanded, notice, game, island, clockOpen, pulling])
 
   // Mensajes de Pixie durante el juego (con voz si está activada)
   const sayInGame = useCallback((text) => {
@@ -275,6 +287,8 @@ export default function App() {
       }
       if (info.timers) setTimers(info.timers)
       if (info.silencioHasta) setQuietUntil(info.silencioHasta)
+      if (info.forma) setForma(info.forma)
+      if ('online' in info) setEstado({ bateria: info.bateria ?? null, online: info.online !== false })
       // La voz y los sonidos ahora viven en config.json (también se eligen en Ajustes y en el menú).
       // Si nunca se eligieron ahí, pasa lo que esta ventanita tenía guardado.
       const p = info.preferencias
@@ -310,6 +324,15 @@ export default function App() {
         savePref('pixie.sonidos', event.sonidos)
       }
       if (event.type === 'silencio') setQuietUntil(event.hasta ?? 0)
+      // La despegaste a la esquina o la volviste a pegar arriba
+      if (event.type === 'forma') {
+        setForma(event.forma === 'esquina' ? 'esquina' : 'isla')
+        setClockOpen(false)
+        setPulling(false)
+        setDockHint(false)
+      }
+      if (event.type === 'estado') setEstado({ bateria: event.bateria ?? null, online: event.online !== false })
+      if (event.type === 'pegar') setDockHint(Boolean(event.cerca))
       if (event.type === 'clima') setWeather({ temp: event.temp, icon: event.icon })
       // Volviste de suspender o desbloqueaste la compu: el micrófono suele quedar muerto, se reabre
       if (event.type === 'microfono') {
@@ -359,6 +382,7 @@ export default function App() {
       // Pixie habla por su cuenta: aparece arriba de la cara sin sacarte el teclado
       if (event.type === 'notice') {
         wake()
+        setClockOpen(false)
         const about = { kind: event.kind, apagable: Boolean(event.apagable) }
         if (expandedRef.current) {
           setReply({ text: event.text, suggestions: event.suggestions, ...about })
@@ -394,13 +418,31 @@ export default function App() {
       const after = feeling === 'cansado' ? SLEEP_WHEN_TIRED_MS : SLEEP_AFTER_MS
       // Si estás viendo algo, trabajando o jugando, te acompaña despierto (con su disfraz)
       const company = Boolean(sceneRef.current?.escena || sceneRef.current?.auris || pomoRef.current) && !away.current
-      if (!expanded && !notice && !game && !company && !asleepRef.current && Date.now() - lastActivity.current > after) {
+      if (!expanded && !notice && !game && !clockOpen && !company && !asleepRef.current && Date.now() - lastActivity.current > after) {
         asleepRef.current = true
         setAsleep(true)
       }
     }, 5000)
     return () => clearInterval(id)
-  }, [expanded, notice, feeling, game])
+  }, [expanded, notice, feeling, game, clockOpen])
+
+  // El reloj de la isla se cierra solo si te vas a otra ventana
+  useEffect(() => {
+    if (!clockOpen || isPreview) return
+    let timer = null
+    const later = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => !document.hasFocus() && setClockOpen(false), 1500)
+    }
+    const back = () => clearTimeout(timer)
+    window.addEventListener('blur', later)
+    window.addEventListener('focus', back)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('blur', later)
+      window.removeEventListener('focus', back)
+    }
+  }, [clockOpen])
 
   // «No molestar» se apaga solo a su hora: mira el reloj cada medio minuto mientras está prendido
   useEffect(() => {
@@ -778,6 +820,9 @@ export default function App() {
       e.preventDefault()
       voiceSession.current = null
       stopListening(false)
+    } else if (e.key === 'Escape' && clockOpen) {
+      e.preventDefault()
+      setClockOpen(false)
     } else if (e.key === 'Escape') {
       e.preventDefault()
       close()
@@ -811,9 +856,210 @@ export default function App() {
 
   const chips = reply?.suggestions ?? (reply ? null : STARTERS)
 
+  // Clic derecho en cualquier parte de Pixie: el mismo menú que el ícono al lado del reloj
+  const onContextMenu = (e) => {
+    if (e.target.closest('input')) return
+    e.preventDefault()
+    api.menu?.()
+  }
+
+  // La charla (con la barra para escribir) y el globito de los avisos: los mismos en la isla y en la esquina
+  const panelEl = expanded && (
+    <section className="panel" aria-label="Hablar con Pixie">
+      <button type="button" className="menu-button" aria-label="Menú (ajustes, actualizaciones, cerrar)" title="Menú: ajustes, actualizaciones, cerrar" onClick={() => api.menu?.()}>
+        ⋯
+      </button>
+      <button type="button" className="close" aria-label="Achicar (sigue hablando)" title="Achicar" onClick={minimize}>
+        ×
+      </button>
+      <div className="bubble" aria-live="polite">
+        {youSaid && !listening && <p className="said">«{youSaid}»</p>}
+        {listening ? (
+          <div className="listening">
+            <p>{voiceSession.current?.turns === 0 ? 'Acá estoy, te escucho…' : 'Te escucho…'}</p>
+            <div className="meter" aria-hidden="true">
+              <span style={{ transform: `scaleX(${Math.min(1, micLevel * 12)})` }} />
+            </div>
+          </div>
+        ) : busy ? (
+          <p className="muted">Pensando…</p>
+        ) : (
+          <p>{reply?.text ?? 'Hola, soy Pixie. ¿Qué necesitás?'}</p>
+        )}
+        {reply?.confirm && !busy && !listening && (
+          <div className="confirm">
+            <button type="button" className="primary" onClick={() => answer(true)}>Sí, dale</button>
+            <button type="button" onClick={() => answer(false)}>No</button>
+          </div>
+        )}
+        {chips && !busy && !listening && (
+          <div className="chips">
+            {chips.map((c) => (
+              <button key={c} type="button" className="chip" onClick={() => send(c)}>{c}</button>
+            ))}
+          </div>
+        )}
+        {reply?.apagable && !busy && !listening && (
+          <button type="button" className="mute-topic" onClick={() => muteTopic(reply.kind, 'reply')}>
+            No me digas más esto
+          </button>
+        )}
+      </div>
+      <form
+        className="ask"
+        onSubmit={(e) => {
+          e.preventDefault()
+          send(input)
+        }}
+      >
+        <input
+          ref={inputRef}
+          id="pixie-input"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Pedile algo a Pixie…"
+          autoComplete="off"
+          spellCheck="false"
+          maxLength={500}
+        />
+        <button
+          type="button"
+          className={`mic${listening ? ' on' : ''}`}
+          onClick={() => (listening ? stopListening() : startListening())}
+          disabled={busy}
+          aria-label={listening ? 'Dejar de escuchar' : 'Hablarle'}
+          title={listening ? 'Listo' : voiceShortcut ? `Hablarle (${voiceShortcut})` : 'Hablarle'}
+        >
+          <MicIcon />
+        </button>
+        <button type="submit" disabled={busy || !input.trim()}>Enviar</button>
+      </form>
+      <div className="footer">
+        <div className="toggles">
+          <button
+            type="button"
+            className={`pill${voiceOn && voiceAvailable ? ' on' : ''}`}
+            onClick={toggleVoice}
+            aria-pressed={voiceOn}
+            title={voiceAvailable ? (voiceOn ? 'Te contesto en voz alta. Tocá para que sea solo escrito.' : 'Te contesto solo escrito. Tocá para que hable.') : 'Windows no tiene una voz en español instalada'}
+          >
+            <SpeakerIcon on={voiceOn && voiceAvailable} />
+            {voiceAvailable ? 'Voz' : 'Sin voz'}
+          </button>
+          <button type="button" className={`pill${soundsOn ? ' on' : ''}`} onClick={toggleSounds} aria-pressed={soundsOn} title={soundsOn ? 'Hago soniditos. Tocá para apagarlos.' : 'Sin sonidos. Tocá para prenderlos.'}>
+            <NoteIcon on={soundsOn} />
+            Sonidos
+          </button>
+          <button
+            type="button"
+            className={`pill${quiet ? ' on quiet' : ''}`}
+            onClick={toggleQuiet}
+            aria-pressed={quiet}
+            title={quiet ? `No te hablo por mi cuenta hasta las ${hhmm(quietUntil)}. Tocá para que vuelva a hablar.` : 'No te hablo por mi cuenta durante 1 hora (los recordatorios, igual).'}
+          >
+            <MoonIcon />
+            {quiet ? `Hasta ${hhmm(quietUntil)}` : 'No molestar'}
+          </button>
+        </div>
+        <span className="hint">{wakeTemplates ? 'Decí «Pixie, ¿estás?»' : voiceShortcut ? `${voiceShortcut}: hablar` : 'Esc: cerrar'}</span>
+      </div>
+    </section>
+  )
+
+  const noticeEl = !expanded && notice && (
+    <section className="notice" aria-live="polite" onClick={open}>
+      <p>{notice.text}</p>
+      {notice.suggestions && (
+        <div className="chips">
+          {notice.suggestions.map((c) => (
+            <button
+              key={c}
+              type="button"
+              className="chip"
+              onClick={(e) => {
+                e.stopPropagation()
+                open()
+                send(c)
+              }}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+      )}
+      {notice.apagable && (
+        <button
+          type="button"
+          className="mute-topic"
+          onClick={(e) => {
+            e.stopPropagation()
+            muteTopic(notice.kind)
+          }}
+        >
+          No me digas más esto
+        </button>
+      )}
+      <button
+        type="button"
+        className="close"
+        aria-label="Cerrar aviso"
+        title="Cerrar (lo voy a decir menos seguido)"
+        onClick={(e) => {
+          e.stopPropagation()
+          dismissNotice()
+        }}
+      >
+        ×
+      </button>
+    </section>
+  )
+
+  if (island) {
+    const view = game === 'pong' ? 'game' : expanded ? 'chat' : clockOpen ? 'clock' : notice ? 'notice' : null
+    const body =
+      view === 'game' ? (
+        <div className="island-game">
+          <PongGame say={sayInGame} onExit={endGame} />
+        </div>
+      ) : view === 'chat' ? panelEl : view === 'clock' ? <IslandClock /> : view === 'notice' ? noticeEl : null
+    return (
+      <div className={`pixie is-island${expanded ? ' is-expanded' : ''}`} onKeyDown={onKeyDown} onContextMenu={onContextMenu}>
+        <Island
+          face={{ mood, reaction, speech, cursor, feeling, scene: shownScene, timer: screenTimer }}
+          faceRef={faceRef}
+          estado={estado}
+          quiet={quiet}
+          quietUntil={quietUntil}
+          body={body}
+          bodyKey={view}
+          bodyWidth={ISLAND_WIDTHS[view] ?? 400}
+          active={clockOpen ? 'clock' : null}
+          onFace={() => {
+            lastActivity.current = Date.now()
+            if (game) return
+            if (clockOpen) setClockOpen(false)
+            else if (expanded) minimize()
+            else open()
+          }}
+          onTime={() => {
+            wake()
+            if (game) return
+            if (expanded) setExpanded(false)
+            clearTimeout(noticeTimer.current)
+            setNotice(null)
+            setClockOpen((on) => !on)
+          }}
+          onPull={setPulling}
+          onDetach={(at) => api.forma?.('esquina', at)}
+          onHit={(on) => api.hit?.(on)}
+        />
+      </div>
+    )
+  }
+
   if (game === 'pong') {
     return (
-      <div className="pixie is-game">
+      <div className="pixie is-corner is-game">
         <PongGame say={sayInGame} onExit={endGame} />
       </div>
     )
@@ -821,167 +1067,15 @@ export default function App() {
 
   return (
     <div
-      className={`pixie ${expanded ? 'is-expanded' : 'is-compact'}${booting ? ' is-booting' : ''}`}
+      className={`pixie is-corner ${expanded ? 'is-expanded' : 'is-compact'}${booting ? ' is-booting' : ''}${dockHint ? ' is-docking' : ''}`}
       onKeyDown={onKeyDown}
-      onContextMenu={(e) => {
-        // Clic derecho en cualquier parte de Pixie: el mismo menú que el ícono al lado del reloj
-        if (e.target.closest('input')) return
-        e.preventDefault()
-        api.menu?.()
-      }}
+      onContextMenu={onContextMenu}
     >
-      {expanded && (
-        <section className="panel" aria-label="Hablar con Pixie">
-          <button type="button" className="menu-button" aria-label="Menú (ajustes, actualizaciones, cerrar)" title="Menú: ajustes, actualizaciones, cerrar" onClick={() => api.menu?.()}>
-            ⋯
-          </button>
-          <button type="button" className="close" aria-label="Achicar (sigue hablando)" title="Achicar" onClick={minimize}>
-            ×
-          </button>
-          <div className="bubble" aria-live="polite">
-            {youSaid && !listening && <p className="said">«{youSaid}»</p>}
-            {listening ? (
-              <div className="listening">
-                <p>{voiceSession.current?.turns === 0 ? 'Acá estoy, te escucho…' : 'Te escucho…'}</p>
-                <div className="meter" aria-hidden="true">
-                  <span style={{ transform: `scaleX(${Math.min(1, micLevel * 12)})` }} />
-                </div>
-              </div>
-            ) : busy ? (
-              <p className="muted">Pensando…</p>
-            ) : (
-              <p>{reply?.text ?? 'Hola, soy Pixie. ¿Qué necesitás?'}</p>
-            )}
-            {reply?.confirm && !busy && !listening && (
-              <div className="confirm">
-                <button type="button" className="primary" onClick={() => answer(true)}>Sí, dale</button>
-                <button type="button" onClick={() => answer(false)}>No</button>
-              </div>
-            )}
-            {chips && !busy && !listening && (
-              <div className="chips">
-                {chips.map((c) => (
-                  <button key={c} type="button" className="chip" onClick={() => send(c)}>{c}</button>
-                ))}
-              </div>
-            )}
-            {reply?.apagable && !busy && !listening && (
-              <button type="button" className="mute-topic" onClick={() => muteTopic(reply.kind, 'reply')}>
-                No me digas más esto
-              </button>
-            )}
-          </div>
-          <form
-            className="ask"
-            onSubmit={(e) => {
-              e.preventDefault()
-              send(input)
-            }}
-          >
-            <input
-              ref={inputRef}
-              id="pixie-input"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Pedile algo a Pixie…"
-              autoComplete="off"
-              spellCheck="false"
-              maxLength={500}
-            />
-            <button
-              type="button"
-              className={`mic${listening ? ' on' : ''}`}
-              onClick={() => (listening ? stopListening() : startListening())}
-              disabled={busy}
-              aria-label={listening ? 'Dejar de escuchar' : 'Hablarle'}
-              title={listening ? 'Listo' : voiceShortcut ? `Hablarle (${voiceShortcut})` : 'Hablarle'}
-            >
-              <MicIcon />
-            </button>
-            <button type="submit" disabled={busy || !input.trim()}>Enviar</button>
-          </form>
-          <div className="footer">
-            <div className="toggles">
-              <button
-                type="button"
-                className={`pill${voiceOn && voiceAvailable ? ' on' : ''}`}
-                onClick={toggleVoice}
-                aria-pressed={voiceOn}
-                title={voiceAvailable ? (voiceOn ? 'Te contesto en voz alta. Tocá para que sea solo escrito.' : 'Te contesto solo escrito. Tocá para que hable.') : 'Windows no tiene una voz en español instalada'}
-              >
-                <SpeakerIcon on={voiceOn && voiceAvailable} />
-                {voiceAvailable ? 'Voz' : 'Sin voz'}
-              </button>
-              <button type="button" className={`pill${soundsOn ? ' on' : ''}`} onClick={toggleSounds} aria-pressed={soundsOn} title={soundsOn ? 'Hago soniditos. Tocá para apagarlos.' : 'Sin sonidos. Tocá para prenderlos.'}>
-                <NoteIcon on={soundsOn} />
-                Sonidos
-              </button>
-              <button
-                type="button"
-                className={`pill${quiet ? ' on quiet' : ''}`}
-                onClick={toggleQuiet}
-                aria-pressed={quiet}
-                title={quiet ? `No te hablo por mi cuenta hasta las ${hhmm(quietUntil)}. Tocá para que vuelva a hablar.` : 'No te hablo por mi cuenta durante 1 hora (los recordatorios, igual).'}
-              >
-                <MoonIcon />
-                {quiet ? `Hasta ${hhmm(quietUntil)}` : 'No molestar'}
-              </button>
-            </div>
-            <span className="hint">{wakeTemplates ? 'Decí «Pixie, ¿estás?»' : voiceShortcut ? `${voiceShortcut}: hablar` : 'Esc: cerrar'}</span>
-          </div>
-        </section>
-      )}
-
-      {!expanded && notice && (
-        <section className="notice" aria-live="polite" onClick={open}>
-          <p>{notice.text}</p>
-          {notice.suggestions && (
-            <div className="chips">
-              {notice.suggestions.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  className="chip"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    open()
-                    send(c)
-                  }}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
-          )}
-          {notice.apagable && (
-            <button
-              type="button"
-              className="mute-topic"
-              onClick={(e) => {
-                e.stopPropagation()
-                muteTopic(notice.kind)
-              }}
-            >
-              No me digas más esto
-            </button>
-          )}
-          <button
-            type="button"
-            className="close"
-            aria-label="Cerrar aviso"
-            title="Cerrar (lo voy a decir menos seguido)"
-            onClick={(e) => {
-              e.stopPropagation()
-              dismissNotice()
-            }}
-          >
-            ×
-          </button>
-        </section>
-      )}
+      {panelEl}
+      {noticeEl}
 
       <div className="face" ref={faceRef} title="Arrastrame para moverme · clic derecho: menú">
-        <Face mood={mood} reaction={reaction} speech={speech} cursor={cursor} feeling={feeling} standby={standby} scene={shownScene} timer={screenTimer} />
+        <Face mood={mood} reaction={reaction} speech={speech} cursor={cursor} feeling={feeling} standby={standby} scene={shownScene} timer={screenTimer} cell={2} />
         {timerTouchable && (
           <button
             type="button"
@@ -993,7 +1087,8 @@ export default function App() {
         )}
       </div>
 
-      {!expanded && !notice && (
+      {dockHint && !expanded && !notice && <p className="dock-hint">Soltame y vuelvo arriba</p>}
+      {!expanded && !notice && !dockHint && (
         <button
           type="button"
           className={`talk${quiet ? ' is-quiet' : ''}`}

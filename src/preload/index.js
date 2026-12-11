@@ -9,6 +9,10 @@ contextBridge.exposeInMainWorld('pixie', {
   hide: () => ipcRenderer.send('pixie:hide'),
   show: () => ipcRenderer.send('pixie:show'),
   menu: () => ipcRenderer.send('pixie:menu'),
+  // La isla: si el mouse está encima, despegarla a la esquina (o volverla) y el calendario del mes
+  hit: (on) => ipcRenderer.send('pixie:hit', Boolean(on)),
+  forma: (forma, at = null) => ipcRenderer.send('pixie:forma', { forma: String(forma), at: at && { x: Number(at.x), y: Number(at.y) } }),
+  agendaMes: (year, month) => ipcRenderer.invoke('pixie:agenda-mes', Number(year), Number(month)),
   wakeLog: (line) => ipcRenderer.send('pixie:wake-log', String(line).slice(0, 200)),
   wakeLearn: (frames) => ipcRenderer.send('pixie:wake-learn', frames),
   gameResult: (result) => ipcRenderer.send('pixie:game-result', result),

@@ -47,7 +47,7 @@ let fakeSettings = {
   bienvenidaHecha: false,
   general: { nombre: '', ciudad: 'Buenos Aires', atajo: 'Ctrl+Shift+Espacio', arrancarConWindows: true, recordatoriosSalud: true, avisosAlCelular: true, esquivarMouse: true },
   avisos: fakeAvisos(),
-  apariencia: { pantallaReposo: 'cara' },
+  apariencia: { pantallaReposo: 'cara', forma: 'isla' },
   mapas: { casa: '' },
   pomodoro: pomodoroView(fakePomodoro),
   estudio: fakeStudy(),
@@ -156,7 +156,7 @@ const previewSettings = {
           activo: (patch.trabajo.perfilesActivos ?? fakeSettings.trabajo.perfilesActivos).includes(profile.id)
         }))
       } : fakeSettings.trabajo,
-      apariencia: patch.pantallaReposo ? { pantallaReposo: patch.pantallaReposo } : fakeSettings.apariencia,
+      apariencia: patch.pantallaReposo || patch.forma ? { ...fakeSettings.apariencia, ...(patch.pantallaReposo && { pantallaReposo: patch.pantallaReposo }), ...(patch.forma && { forma: patch.forma }) } : fakeSettings.apariencia,
       voz: {
         ...fakeSettings.voz,
         ...(patch.vozModo ? { modo: patch.vozModo } : {}),
@@ -285,6 +285,86 @@ const previewSettings = {
   onView: () => () => {}
 }
 
+// La ventanita en el navegador: los avisos de prueba van por acá (también los usa la demo de la isla)
+const previewListeners = new Set()
+const previewEmit = (event) => previewListeners.forEach((fn) => fn(event))
+const previewParams = new URLSearchParams(location.search)
+
+// Unas cosas agendadas de ejemplo para el calendario de la isla
+function fakeAgenda(year, month) {
+  const at = (day, h, m, texto) => ({ cuando: new Date(year, month, day, h ?? 0, m ?? 0).toISOString(), conHora: h != null, texto })
+  const today = new Date()
+  const t = today.getFullYear() === year && today.getMonth() === month ? today.getDate() : 12
+  return [
+    at(Math.max(1, t - 6), 18, 0, 'Clase de inglés'),
+    at(t, 10, 30, 'Entregar el TP de Física'),
+    at(t, 19, 0, 'Cumple de Sofi'),
+    at(Math.min(28, t + 2), null, null, 'Parcial de Química'),
+    at(Math.min(28, t + 5), 9, 0, 'Turno con el dentista'),
+    at(Math.min(28, t + 9), 16, 0, 'Reunión del grupo')
+  ]
+}
+
+// En la vista previa no hay ventana que se mueva: la Pixie de la esquina «vuela» desde donde la soltaste
+// moviendo la página (con requestAnimationFrame, para que se pueda grabar cuadro por cuadro).
+function previewFly(at) {
+  const start = performance.now()
+  const go = () => {
+    const root = document.querySelector('.pixie.is-corner')
+    const face = root?.querySelector('.face')
+    if (!root || !face) return requestAnimationFrame(go)
+    const r = face.getBoundingClientRect()
+    const dx = at.x - (r.left + r.width / 2)
+    const dy = at.y - (r.top + r.height / 2)
+    const ms = 680
+    const step = () => {
+      const t = Math.min(1, (performance.now() - start) / ms)
+      const u = t - 1
+      const k = 1 + 1.4 * u * u * u + 0.4 * u * u
+      root.style.transform = t >= 1 ? '' : `translate(${dx * (1 - k)}px, ${dy * (1 - k)}px)`
+      if (t < 1) requestAnimationFrame(step)
+    }
+    step()
+  }
+  go()
+}
+
+// Arrastrar la Pixie de la esquina en la vista previa: si la soltás arriba al medio, vuelve a la isla
+function previewDrag() {
+  let drag = null
+  const near = (r) => r.top < 90 && Math.abs(r.left + r.width / 2 - window.innerWidth / 2) < Math.max(160, window.innerWidth * 0.14)
+  document.addEventListener('pointerdown', (e) => {
+    const face = e.target.closest?.('.pixie.is-corner .face')
+    if (!face || e.button !== 0) return
+    drag = { x: e.clientX, y: e.clientY, root: face.closest('.pixie'), face, hint: false }
+  })
+  document.addEventListener('pointermove', (e) => {
+    if (!drag) return
+    drag.root.style.transform = `translate(${e.clientX - drag.x}px, ${e.clientY - drag.y}px)`
+    const hint = near(drag.face.getBoundingClientRect())
+    if (hint !== drag.hint) {
+      drag.hint = hint
+      previewEmit({ type: 'pegar', cerca: hint })
+    }
+  })
+  document.addEventListener('pointerup', () => {
+    if (!drag) return
+    const { root, hint } = drag
+    drag = null
+    if (hint) {
+      root.style.transform = ''
+      previewEmit({ type: 'pegar', cerca: false })
+      previewEmit({ type: 'forma', forma: 'isla' })
+    } else {
+      root.style.transform = ''
+    }
+  })
+}
+if (!window.pixie) {
+  previewDrag()
+  window.__pixieEmit = previewEmit // para las demos: simular avisos, la batería, etc.
+}
+
 const preview = {
   ask: async (text) => ({
     text: `Vista de prueba: en la app de escritorio haría «${text}».`,
@@ -295,10 +375,20 @@ const preview = {
   info: async () => ({
     shortcut: 'Ctrl+Espacio',
     version: 'navegador',
-    pantallaReposo: new URLSearchParams(location.search).get('reposo') ?? 'cara',
-    clima: { temp: 23, icon: 'sol' }
+    pantallaReposo: previewParams.get('reposo') ?? 'cara',
+    clima: { temp: 23, icon: 'sol' },
+    // ?forma=esquina para ver la Pixie de la esquina; ?bateria=15 o ?bateria=no (compu de escritorio)
+    forma: previewParams.get('forma') === 'esquina' ? 'esquina' : 'isla',
+    bateria: previewParams.get('bateria') === 'no' ? null : { nivel: Number(previewParams.get('bateria') ?? 82), cargando: previewParams.has('cargando') },
+    online: !previewParams.has('sinred')
   }),
   setMode: () => {},
+  hit: () => {},
+  forma: (forma, at) => {
+    previewEmit({ type: 'forma', forma })
+    if (forma === 'esquina' && at) previewFly(at)
+  },
+  agendaMes: async (year, month) => fakeAgenda(year, month),
   hide: () => {},
   show: () => {},
   menu: () => console.log('Acá aparece el menú de Pixie (en la app de escritorio).'),
@@ -307,7 +397,12 @@ const preview = {
   gameResult: () => {},
   timerToggle: async () => null,
   reportError: (info) => console.error(info),
-  onEvent: () => () => {},
+  onEvent: (fn) => {
+    previewListeners.add(fn)
+    return () => previewListeners.delete(fn)
+  },
+  // Para la demo: simular lo que manda la compu (avisos, batería…)
+  emit: previewEmit,
   settings: previewSettings
 }
 

@@ -1,12 +1,12 @@
 # Pixie
 
-Pixie es un asistente de escritorio para Windows. Vive en una esquina de la pantalla con su cara animada: la llamás diciendo **«Pixie, ¿estás?»** (o con **Ctrl+Espacio**), le pedís lo que necesitás y lo hace en tu compu.
+Pixie es un asistente de escritorio para Windows. Vive arriba al medio de la pantalla, en una isla flotante con su cara animada (o en la esquina, si lo preferís): la llamás diciendo **«Pixie, ¿estás?»** (o con **Ctrl+Espacio**), le pedís lo que necesitás y lo hace en tu compu.
 
 ## Instalar Pixie
 
 1. Entrá a [Releases](https://github.com/Lautaro-06/Pixie-2.0/releases/latest) y bajá `Pixie-…-instalador.exe`.
 2. Abrilo. Como Pixie todavía no tiene firma digital, Windows muestra «Windows protegió su PC»: tocá **Más información → Ejecutar de todas formas**.
-3. Listo: aparece la cara abajo a la derecha y queda arrancando sola con Windows (se apaga desde el menú de Pixie → **Iniciar con Windows**).
+3. Listo: aparece la isla de Pixie arriba al medio y queda arrancando sola con Windows (se apaga desde el menú de Pixie → **Iniciar con Windows**).
 4. La primera vez se abre la **bienvenida**: tu nombre, la clave gratis de la IA y cómo llamarla. Pixie se instala **sin ninguna clave**: cada persona pone la suya. Si nunca sacaste una, tocá **«No entiendo nada: explicame paso a paso»** y te guía de a un paso por vez (y te lo lee en voz alta si querés).
 
 ### El menú de Pixie
@@ -87,9 +87,21 @@ En **Ajustes → Mi estudio** (o «mostrame mi seguimiento») tenés tu seguimie
 
 Todo queda en `estudio.json`, en la carpeta de Pixie, y se borra con **Borrar mi historial de estudio**.
 
+### La isla de arriba (o la esquina)
+
+Pixie vive arriba al medio de la pantalla, en una isla negra: a la izquierda la **batería** (en una compu de escritorio, la conexión), a la derecha la **conexión** y la **hora**, y sus ojitos en el medio. Con «no molestar» aparece una lunita al lado de la hora.
+
+- **Tocá su carita** para hablarle: la isla se abre hacia abajo con la barra para escribir. Los avisos y el Pong también aparecen adentro de la isla.
+- **Tocá la hora** para ver el reloj grande y el calendario del mes: los días que tenés algo agendado tienen un puntito, y tocando un día ves qué tenés.
+- **Para tenerla en la esquina:** mantené apretada la carita y tirá para abajo. Se estira como una gota, se despega y vuela a la esquina de abajo a la derecha.
+- **Para volver arriba:** arrastrá la Pixie de la esquina hasta el medio de arriba de la pantalla y soltala («Soltame y vuelvo arriba»).
+- También se elige en **Ajustes → Vos y Pixie → Dónde vivo**, en su menú o con `"forma": "isla"` / `"esquina"` en `config.json`.
+
+Afuera de la isla los clics pasan de largo, así que no tapa nada salvo la isla en sí (en una ventana maximizada, un pedacito del medio de la barra de título).
+
 ### Pixie se corre si le dejás el mouse encima
 
-Si dejás el mouse quieto encima de Pixie (cuando está chiquita), se corre un poco para no taparte un botón. Para llamarla usá el atajo o «Pixie, ¿estás?»; para moverla a mano, llamala y arrastrala con la barra abierta. Se apaga en **Ajustes → Vos y Pixie → Correrme si dejás el mouse encima**.
+Solo en la esquina: si dejás el mouse quieto encima de Pixie (cuando está chiquita), se corre un poco para no taparte un botón. Para llamarla usá el atajo o «Pixie, ¿estás?»; para moverla a mano, llamala y arrastrala con la barra abierta. Se apaga en **Ajustes → Vos y Pixie → Correrme si dejás el mouse encima**.
 
 ### Ajustes
 
@@ -137,7 +149,7 @@ Pixie anota sus errores. Decile «copiame el informe» (o ícono → **Copiar in
 
 Si la cara se cuelga o se cierra de golpe, se vuelve a cargar sola.
 
-## Qué hace (versión 0.17)
+## Qué hace (versión 0.18)
 
 Le hablás como a una persona: entiende sinónimos, voseo, errores de tipeo en los nombres («abrí yutub») y varios pedidos juntos («abrí YouTube y subí el volumen»). Si no entiende, te propone opciones. **Con una clave de IA entiende cualquier cosa** y conversa de verdad (ver [Con IA](#con-ia-entiende-cualquier-cosa)).
 
@@ -377,6 +389,7 @@ Se dibuja por código a partir del diseño original del ESP32, así que tiene mu
 - **Cuando responde:** mueve la boca y reacciona según lo que pasó: feliz, enamorado, guiño, confundido, enojado, triste, sorprendido, alarma o música.
 - **Gestos:** ojos de estrella cuando está orgullosa, mareada, se estira, estornuda, asiente, baila, se ríe bajito y espía para arriba.
 - **Fluida:** se dibuja a 60 cuadros por segundo; los ojos y los saltitos se deslizan en vez de saltar, y los píxeles se apagan de a poco como una pantallita de LEDs.
+- **Nítida:** cada LED se dibuja a la resolución real de la pantalla y en píxeles enteros (también con el zoom de Windows), sobre negro puro; con zoom alto se ve la separación entre LEDs, como una matriz de verdad ([`led.js`](src/renderer/src/face/led.js)).
 
 **Se disfraza según lo que estás haciendo** (mira solo el programa y el título de la ventana que tenés adelante, y no guarda nada):
 
@@ -406,7 +419,7 @@ npm run dev
 
 Si tu Node es más viejo, `npm install` avisa y te dice cómo actualizarlo. `npm install` también descarga Electron (unos 100 MB). Si en algún momento aparece el error `Electron uninstall`, corré `npx install-electron` y después de nuevo `npm run dev`. En modo desarrollo las actualizaciones automáticas están apagadas.
 
-Aparece la cara de Pixie abajo a la derecha y un ícono al lado del reloj de Windows. Apretá **Ctrl+Espacio** (o tocá el botón debajo de la cara, o el ícono) y escribile. La cara se puede arrastrar a cualquier lugar de la pantalla. Si hacés clic en otra ventana, Pixie no se calla: termina de pensar, escuchar o hablar, y 10 segundos después se achica dejando la respuesta en el globito. La **×** la achica sin callarla; **Esc** la cierra y la calla.
+Aparece la isla de Pixie arriba al medio y un ícono al lado del reloj de Windows. Apretá **Ctrl+Espacio** (o tocá su carita, o el ícono) y escribile. Si la despegás a la esquina, ahí la cara se puede arrastrar a cualquier lugar de la pantalla. Si hacés clic en otra ventana, Pixie no se calla: termina de pensar, escuchar o hablar, y 10 segundos después se achica dejando la respuesta en el globito. La **×** la achica sin callarla; **Esc** la cierra y la calla.
 
 Otros comandos:
 
@@ -471,7 +484,8 @@ src/
     catalog.js     ← apps, sitios y carpetas que sabe abrir
     windows.js     ← ayudantes para hablar con Windows
     config.js      ← configuración y historial en la compu
-    window.js      ← la ventana flotante (se vuelve a cargar sola si se cuelga)
+    window.js      ← la ventana flotante: la isla o la esquina, el vuelo entre las dos (se vuelve a cargar sola si se cuelga)
+    shape.js       ← las cuentas de dónde vive: tamaños, posiciones y cuándo se pega de vuelta a la isla
     tray.js        ← el menú de Pixie (el ícono al lado del reloj y la ventanita usan el mismo)
     wake-store.js  ← guarda la huella de tu voz para «Pixie, ¿estás?»
     calendars.js   ← lee Google Calendar y Classroom (formato iCal) y los suma a la agenda
@@ -487,7 +501,8 @@ src/
     settings-window.js ← la ventana de Ajustes
     shortcut.js    ← entiende atajos («control alt p» → Control+Alt+P)
   preload/         ← el puente seguro entre la interfaz y las acciones
-  renderer/        ← la interfaz en React: la barra para escribir, la cara (src/face/, con la pantalla de reposo en standby.js),
+  renderer/        ← la interfaz en React: la barra para escribir, la cara (src/face/, con la pantalla de reposo en standby.js
+                     y los LEDs nítidos en led.js), la isla de arriba con el reloj y el calendario (src/island/),
                      el Pong (src/games/), la ventana de Ajustes y la bienvenida (src/settings/) y
                      «Pixie, ¿estás?» (wake.js reconoce la frase, wake-listener.js escucha el micrófono)
 extension/         ← la extensión «Pixie para Chrome» (YouTube, Gmail y páginas)
